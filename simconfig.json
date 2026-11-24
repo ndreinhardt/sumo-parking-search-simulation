@@ -11,7 +11,7 @@
   "simulation": {
     "start": 34400,
     "end": 50400,
-    "name": "Basissimulation",
+    "name": "testing",
     "description": "Basissimulation",
     "exporter_update_interval_in_seconds": 100
   },

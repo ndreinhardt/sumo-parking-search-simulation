@@ -20,7 +20,7 @@ if __name__ == "__main__":
     parser.add_argument("--debug", help="set debug mode", default=False)
     parser.add_argument("--debug-vehicle", help="choose vehicle to show debug messages", default=None)
     parser.add_argument("--seed", help="choose vehicle to show debug messages", default=None)
-    parser.add_argument("--tag", help="give the simulation a tag", default="testing")
+    parser.add_argument("--tag", help="give the simulation a tag", default=None)
     args = parser.parse_args()
 
     if args.sumo_mode == "gui":
@@ -41,7 +41,8 @@ if __name__ == "__main__":
 
     # create exporter
     exporter = DataExporter(simconfig=simconfig, simconfig_file=args.sim_config,
-                            vehicle_manager=vehicle_manager, parking_area_manager=parking_area_manager)
+                            vehicle_manager=vehicle_manager, parking_area_manager=parking_area_manager,
+                            simulation_tag=args.tag)
     
     print(f"Starting Simulation: {simconfig.get_sim_name()}")
 
@@ -55,7 +56,7 @@ if __name__ == "__main__":
                     "--error-log", "sumo_error.log",
                     "--duration-log.statistics", 
                     "--statistic-output", "stats.xml", 
-                    "--output-suffix", f"_{args.tag}",  
+                    "--output-prefix", f"{exporter.get_export_path()}",  
                     "--summary-output", "summary.xml",
                     "--tripinfo-output", "trips.xml",
                     "--quit-on-end", "--seed", str(seed)]

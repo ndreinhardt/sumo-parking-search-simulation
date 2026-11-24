@@ -11,7 +11,7 @@ import traci
 import json
 
 class DataExporter():
-    def __init__(self, simconfig: SimConfig, simconfig_file, vehicle_manager: VehicleManager, parking_area_manager: ParkingAreaManager):
+    def __init__(self, simconfig: SimConfig, simconfig_file, vehicle_manager: VehicleManager, parking_area_manager: ParkingAreaManager, simulation_tag):
         
         self.simconfig_file = simconfig_file
         self.simconfig = simconfig
@@ -23,8 +23,9 @@ class DataExporter():
         self.simulation_start_timestamp = datetime.now()
 
         self.base_path = "sim_results/"
-        time_string = self.simulation_start_timestamp.strftime("%H:%M:%S_%d-%m-%Y")
-        self.simulation_name = self.simconfig.get_sim_name() + "_" + time_string + "_pid" + str(os.getpid())
+        simulation_tag = f"_{simulation_tag}" if simulation_tag else ""
+        time_string = self.simulation_start_timestamp.strftime("%H:%M:%S-%d:%m:%Y")
+        self.simulation_name = self.simconfig.get_sim_name() + simulation_tag + "_meta_" + time_string
         self.export_path = self.base_path + self.simulation_name + "/"
 
         # check if dir already exists
@@ -178,3 +179,7 @@ class DataExporter():
         live_info_path = self.export_path + "live_info.json"
         with open(live_info_path, "w", encoding="utf-8") as f:
             json.dump(self.live_metrics, f, indent=4, ensure_ascii=False)
+
+
+    def get_export_path(self):
+        return self.export_path
