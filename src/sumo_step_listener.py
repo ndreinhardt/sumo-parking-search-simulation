@@ -31,12 +31,11 @@ class SumoStepListener(traci.StepListener):
     def step(self, t):
         now = traci.simulation.getTime()
 
-        # iterate trough all persons
-        for person in traci.person.getIDList():
-            # get  vehicle id
-            vid = traci.person.getVehicle(person)
+        # get  vehicle id
+        for vid in traci.vehicle.getIDList():
             # ignore persons who are not in a vehicle
-            if vid == "":                                           
+            if vid == "": 
+                print("vid is empty")                                          
                 continue
 
             # get route informations

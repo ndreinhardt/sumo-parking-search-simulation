@@ -1,7 +1,7 @@
 {
   "parking_areas": {
     "parking_area_file_path" : "parking_areas.json",
-    "initial_occupacity_percentage": 10,
+    "initial_occupacity_percentage": 100,
     "on_street_capacity_per_100_m": 7,
     "parking_costs_euro_per_hour": {
         "on_street": 2.0,
@@ -9,7 +9,7 @@
     }
   },
   "simulation": {
-    "start": 20400,
+    "start": 34400,
     "end": 50400,
     "name": "Basissimulation",
     "description": "Basissimulation",
@@ -22,9 +22,9 @@
     "max_search_radius_in_meters": 1000,
     "parking_duration_in_min": 300,
     "city_center": {
-      "pos_x_in_meters": 5332,
-      "pos_y_in_meters": 2081,
-      "radius_in_meters": 1500
+      "pos_x_in_meters": 5710,
+      "pos_y_in_meters": 4552,
+      "radius_in_meters": 700
     },
     "cost_distribution":{
         "price": 0.5,

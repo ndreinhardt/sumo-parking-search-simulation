@@ -16,10 +16,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--sumo-mode", help='cli or gui', default="gui")
     parser.add_argument("--sim-config", help='Simulation configuration', default="simconfig.json")
-    parser.add_argument("--sumo-config", help='Sumo config file', default="./MoSTScenario/scenario/most.sumocfg")
+    parser.add_argument("--sumo-config", help='Sumo config file', default="./InTUM/simulation/24h_sim.sumocfg")
     parser.add_argument("--debug", help="set debug mode", default=False)
     parser.add_argument("--debug-vehicle", help="choose vehicle to show debug messages", default=None)
     parser.add_argument("--seed", help="choose vehicle to show debug messages", default=None)
+    parser.add_argument("--tag", help="give the simulation a tag", default="testing")
     args = parser.parse_args()
 
     if args.sumo_mode == "gui":
@@ -47,12 +48,16 @@ if __name__ == "__main__":
     # run simulation
     seed = random.randint(0, 2**31 - 1)
     sumo_cmd = [sumo_mode, "-c", args.sumo_config, 
-                    "--step-length", "0.25", 
                     "--delay", "100", "--start",
                     "--begin", str(simconfig.get_sim_start()),
                     "--end", str(simconfig.get_sim_end()),
                     "--no-warnings", "--log", "sumo.log", 
                     "--error-log", "sumo_error.log",
+                    "--duration-log.statistics", 
+                    "--statistic-output", "stats.xml", 
+                    "--output-suffix", f"_{args.tag}",  
+                    "--summary-output", "summary.xml",
+                    "--tripinfo-output", "trips.xml",
                     "--quit-on-end", "--seed", str(seed)]
     traci.start(sumo_cmd)
     traci.addStepListener(SumoStepListener(simconfig=simconfig, vehicle_manager=vehicle_manager, 

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-11-24T09:58:20.562666+01:00 by Eclipse SUMO GUI 1.28.0
+<sumoConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="./InTUM/simulation/ingolstadt_24h.net.xml.gz"/>
+        <route-files value="./InTUM/simulation/motorized_routes_2020-09-16_24h.rou.xml.gz"/>
+        <additional-files value="./InTUM/simulation/tlLogics_WAUT_2020-09-16_24h.add.xml,./InTUM/simulation/ ingolstadt.poly.xml.gz"/>
+    </input>
+
+    <output>
+        <output-suffix value="_testing"/>
+        <summary-output value="summary.xml"/>
+        <tripinfo-output value="trips.xml"/>
+        <statistic-output value="stats.xml"/>
+    </output>
+
+    <time>
+        <begin value="34400"/>
+        <end value="50400"/>
+        <step-length value="0.25"/>
+    </time>
+
+    <processing>
+        <ignore-junction-blocker value="15"/>
+        <time-to-teleport value="300"/>
+        <max-depart-delay value="100"/>
+    </processing>
+
+    <routing>
+        <device.rerouting.probability value="0.2"/>
+    </routing>
+
+    <report>
+        <no-warnings value="true"/>
+        <log value="sumo.log"/>
+        <error-log value="sumo_error.log"/>
+        <duration-log.statistics value="true"/>
+    </report>
+
+    <traci_server>
+        <remote-port value="38193"/>
+    </traci_server>
+
+    <random_number>
+        <seed value="1111538701"/>
+    </random_number>
+
+    <gui_only>
+        <gui-settings-file value="./InTUM/simulation/gui_settings.settings.xml"/>
+        <quit-on-end value="true"/>
+        <start value="true"/>
+        <delay value="100"/>
+    </gui_only>
+
+</sumoConfiguration>
+-->
+
+<tripinfos xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tripinfo_file.xsd">
+</tripinfos>
