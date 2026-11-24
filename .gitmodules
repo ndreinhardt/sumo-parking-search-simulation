@@ -1,0 +1,3 @@
+[submodule "InTUM"]
+	path = InTUM
+	url = git@github.com:ndreinhardt/InTUM.git
