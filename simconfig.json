@@ -16,11 +16,16 @@
     "exporter_update_interval_in_seconds": 100
   },
   "parking_search": {
-    "routing_lookahead_depth": 10,
+    "routing_lookahead_depth": 1,
     "park_in_delay_in_seconds": 7,
     "observation_window_size": 20,
     "max_search_radius_in_meters": 1000,
-    "parking_duration_in_min": 300,
+    "parking_durations_min_range_in_percent": {
+      "0-60": 9,
+      "60-120": 44,
+      "120-240": 42,
+      "240-480": 5
+    },
     "city_center": {
       "pos_x_in_meters": 5710,
       "pos_y_in_meters": 4552,

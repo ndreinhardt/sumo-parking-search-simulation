@@ -67,7 +67,7 @@ class SumoStepListener(traci.StepListener):
 
                 # set vehicles to observating when they get inrange           
                 elif (remaining_distance <= vehicle.get_search_radius()) and (vehicle_state == VehicleState.INCOMING):
-                    traci.vehicle.highlight(vid, (0,160,255,255)) # blue
+                    traci.vehicle.setColor(vid, (0,160,255,255)) # blue
                     self.vehicle_manager.set_vehicle_state(vid=vid, state=VehicleState.CRUISING_TO_TARGET)
                     vehicle.add_timestamp(key=TimeStamps.START_OF_CRUISING, value=now)
     
@@ -157,7 +157,7 @@ class SumoStepListener(traci.StepListener):
                         traci.vehicle.setColor(vid, (255,60,0,255))  # red 
                         self.vehicle_manager.park_in(vid=vid, current_edge=current_edge, current_lane=current_lane)
                         park_in_timestamp = now + self.simconfig.get_park_in_delay_in_seconds() + 1 
-                        release_timestamp =  park_in_timestamp + self.simconfig.get_parking_duration() * 60
+                        release_timestamp =  park_in_timestamp + vehicle.get_parking_duration() * 60
                         self.parking_area_manager.park_vehicle(area_id=area.get_area_id(), release_timestamp=release_timestamp)
                         break
 

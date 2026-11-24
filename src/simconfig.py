@@ -68,8 +68,16 @@ class SimConfig():
             self.search_radius = config["parking_search"]["max_search_radius_in_meters"]
             self._check_type("parking_search->max_distance",self.search_radius, int)
 
-            self.parking_duration = config["parking_search"]["parking_duration_in_min"]
-            self._check_type("parking_search->parking_duration_in_min",self.parking_duration, int)
+            self.parking_durations = {
+                "0-60": config["parking_search"]["parking_durations_min_range_in_percent"]["0-60"],
+                "60-120": config["parking_search"]["parking_durations_min_range_in_percent"]["60-120"],
+                "120-240": config["parking_search"]["parking_durations_min_range_in_percent"]["120-240"],
+                "240-480": config["parking_search"]["parking_durations_min_range_in_percent"]["240-480"]
+            }
+            self._check_type("parking_search->parking_duration_in_min",self.parking_durations["0-60"], int)
+            self._check_type("parking_search->parking_duration_in_min",self.parking_durations["60-120"], int)
+            self._check_type("parking_search->parking_duration_in_min",self.parking_durations["120-240"], int)
+            self._check_type("parking_search->parking_duration_in_min",self.parking_durations["240-480"], int)
 
             self.routing_lookahead_depth = config["parking_search"]["routing_lookahead_depth"]
             self._check_type("parking_search->routing_lookahead_depth",self.routing_lookahead_depth, int)
@@ -162,8 +170,8 @@ class SimConfig():
     def get_observation_window_size(self):
         return self.observation_window_size
     
-    def get_parking_duration(self):
-        return self.parking_duration
+    def get_parking_durations(self):
+        return self.parking_durations
     
     def get_sim_description(self):
         return self.sim_description
@@ -173,3 +181,4 @@ class SimConfig():
 
     def get_park_in_delay_in_seconds(self):
         return self.park_in_delay_in_seconds
+    

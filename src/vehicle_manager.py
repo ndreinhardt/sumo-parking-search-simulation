@@ -12,6 +12,19 @@ class VehicleManager():
         self.vehicle_list: list[Vehicle] = []
         self.vehicles_added_in_current_interval = 0
 
+        parking_duration_ranges = self.simconfig.get_parking_durations()
+        # "0-60" -> (0, 60)
+        self.parking_intervals = [tuple(map(int, key.split("-"))) for key in parking_duration_ranges]
+        self.parking_weights = list(parking_duration_ranges.values())
+
+    def generate_parking_duration(self):
+        # choose interval
+        lower_bound, upper_bound = random.choices(self.parking_intervals, weights=self.parking_weights, k=1)[0]
+        # choose value inside interval
+        duration = int(random.uniform(lower_bound, upper_bound))
+        return duration
+
+
     def add_vehicle(self, vid, target_edge, state):
         if any(v.get_vehicle_id() == vid for v in self.vehicle_list):
             return(False)
@@ -23,7 +36,8 @@ class VehicleManager():
             price_expectation=self.simconfig.get_price_expectation(),
             state=state,
             target_edge=target_edge,
-            observation_window_size=self.simconfig.get_observation_window_size()
+            observation_window_size=self.simconfig.get_observation_window_size(),
+            parking_duration=self.generate_parking_duration()
         )
 
         self.vehicle_list.append(new_vehicle)

@@ -28,7 +28,8 @@ class ObservedEdge():
 
     
 class Vehicle():
-    def __init__(self, state, vid, target_edge, search_radius, price_expectation, distance_expectation, observation_window_size):
+    def __init__(self, state, vid, target_edge, search_radius, price_expectation, 
+                 distance_expectation, observation_window_size, parking_duration):
         self.state = state
         self.vehicle_id = vid
         self.search_radius = search_radius
@@ -44,6 +45,9 @@ class Vehicle():
                   TimeStamps.START_OF_CRUISING: None,
                   TimeStamps.END_OF_CRUISING: None,
                   TimeStamps.PARK_IN_DONE: None}
+        self.parking_duration = parking_duration
+
+        traci.vehicle.setParameter(self.vehicle_id,"parking_duration",self.parking_duration)
     
 
     def get_state(self):
@@ -72,6 +76,9 @@ class Vehicle():
     
     def get_target_edge_visited(self):
         return self.target_edge_visited
+
+    def get_parking_duration(self):
+        return self.parking_duration
     
     def get_target_position(self):
         return self.target_position
