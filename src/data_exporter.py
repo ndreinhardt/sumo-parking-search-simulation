@@ -9,6 +9,7 @@ from parking_area_manager import ParkingAreaManager
 from simconfig import SimConfig
 import traci
 import json
+from models import TimeStamps
 
 class DataExporter():
     def __init__(self, simconfig: SimConfig, simconfig_file, vehicle_manager: VehicleManager, parking_area_manager: ParkingAreaManager, simulation_tag):
@@ -43,6 +44,21 @@ class DataExporter():
         target_file = self.export_path + "simconfig.json"
         shutil.copyfile(self.simconfig_file, target_file)
         print("DataExporter: results directory prepared")
+
+    def finalize_vehicle(self,now,vid,remaining_distance):
+        vehicle = self.vehicle_manager.get_vehicle_by_id(vid=vid)
+        vehicle.add_timestamp(key=TimeStamps.END_OF_CRUISING, value=now)
+        if vehicle.validate_timestamps():
+            self.add_arrived_vehicle(
+                vid=vid,
+                cruising_time=vehicle.get_cruising_time(),
+                cruising_time_share=vehicle.get_cruising_time_share(),
+                remaining_distance=remaining_distance,
+                travel_time=vehicle.get_travel_time(),
+                track_length=vehicle.get_total_track_length(),
+                departure_timestamp=vehicle.get_timestamp(key=TimeStamps.START_OF_CRUISING),
+                arrival_timestamp=now,
+            )
 
     def get_export_path(self):
         return(str(self.export_path))

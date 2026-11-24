@@ -31,9 +31,10 @@ class SumoStepListener(traci.StepListener):
         self.debug_vehicle = debug_vehicle
         self.cost_calculator = ParkingAreaCostCalculator(simconfig=self.simconfig)
         self.net = net
-
-        self.skip_steps = 8
         self.step_nr = 0
+
+        # configure
+        self.skip_steps = 4
 
     # do a step in simulation
     def step(self, t):
@@ -164,10 +165,14 @@ class SumoStepListener(traci.StepListener):
 
                         self.vehicle_manager.set_vehicle_state(vid=vid, state=VehicleState.PARKING_MANEUVER)
                         traci.vehicle.setColor(vid, (255,60,0,255))  # red 
-                        self.vehicle_manager.park_in(vid=vid, current_edge=current_edge, current_lane=current_lane)
+
+                        # try to add a maneuver
+                        self.vehicle_manager.add_park_in_maneuver(vid=vid, current_edge=current_edge, current_lane=current_lane)
+                        # TODO: wenn er parkplatz nicht bekommt, weil zu schnell, kann man auch zurück in die suche gehen
                         park_in_timestamp = now + self.simconfig.get_park_in_delay_in_seconds() + 1 
                         release_timestamp =  park_in_timestamp + vehicle.get_parking_duration() * 60
                         self.parking_area_manager.park_vehicle(area_id=area.get_area_id(), release_timestamp=release_timestamp)
+                        self.exporter.finalize_vehicle(vid=vid,now=park_in_timestamp,remaining_distance=remaining_distance)
                         break
 
                     # dont take parking area
@@ -189,7 +194,8 @@ class SumoStepListener(traci.StepListener):
                         vehicle.add_observed_edge(new_observed_edge)
 
                 vehicle.update_edge_status(edge=current_edge)  
-            
+
+            # only visualisation and traffic jam effect
             elif vehicle_state == VehicleState.PARKING_MANEUVER:
                 stop_state = traci.vehicle.getStopState(vehID=vid)
 
@@ -212,19 +218,6 @@ class SumoStepListener(traci.StepListener):
                     traci.vehicle.remove(vehID=vid)
                 except traci.TraCIException:
                     print(f"DEBUG: vehicle {vid} konnte nicht removed werden (schon weg)")
-
-                vehicle.add_timestamp(key=TimeStamps.END_OF_CRUISING, value=now)
-                if vehicle.validate_timestamps():
-                    self.exporter.add_arrived_vehicle(
-                        vid=vid,
-                        cruising_time=vehicle.get_cruising_time(),
-                        cruising_time_share=vehicle.get_cruising_time_share(),
-                        remaining_distance=remaining_distance,
-                        travel_time=vehicle.get_travel_time(),
-                        track_length=vehicle.get_total_track_length(),
-                        departure_timestamp=vehicle.get_timestamp(key=TimeStamps.START_OF_CRUISING),
-                        arrival_timestamp=now,
-                    )
 
 
         # clear parking areas

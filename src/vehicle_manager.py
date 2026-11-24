@@ -9,7 +9,7 @@ import sumolib
 from sumolib.net import Net
 
 class VehicleManager():
-    def __init__(self, simconfig, net: Net):
+    def __init__(self, simconfig, net: Net, ):
         self.simconfig: SimConfig = simconfig
         self.vehicle_list: list[Vehicle] = []
         self.vehicles_added_in_current_interval = 0
@@ -85,14 +85,12 @@ class VehicleManager():
             amount_of_usable_lanes = len(lanes_available)
 
             # find all links (following lanes)
-            print(f"DEBUG: edge: {used_edge}")
             lane_links = []
             for lane_link_runner in lanes_available:
                 #lane_links += traci.lane.getLinks(laneID=lane_link_runner)
                 #print(f"traci {lane_links}")
                 for c in self.net.getLane(lane_link_runner).getOutgoing():
                     lane_links.append(c.getToLane().getID())
-                print(f"sumolib lanelinks {lane_links}")
 
             # now find all allowed options from the lane links, which are available
             local_options = []
@@ -101,7 +99,6 @@ class VehicleManager():
 
                 # check if vehicle is allowed
                 #if "passenger" not in traci.lane.getAllowed(laneID=available_lane):
-                print(f"sumolib available lane {available_lane}")
                 if not self.net.getLane(available_lane).allows("passenger"):
                     continue
 
@@ -183,17 +180,16 @@ class VehicleManager():
         traci.vehicle.setRoute(vehID=vid, edgeList=new_route_only_edges)
 
 
-    def park_in(self, vid, current_edge, current_lane):
+    def add_park_in_maneuver(self, vid, current_edge, current_lane):
         # generate a valid parking stop
         edge_length = traci.lane.getLength(laneID=current_lane)
         duration = self.simconfig.get_park_in_delay_in_seconds() + 1
-        #TODO: needs testing - ERROR vehicles fahren nach stop weiter
+        #TODO: needs testing - ERROR vehicles schaffen stop oft nicht
         while True:    
             if edge_length < 30:
                 parking_position = int(edge_length)
             else:
                 parking_position = max(30, int(edge_length * (random.randint(0, 100) / 100)))
-            print(f"{vid} parking position={parking_position}")
             traci.vehicle.setRoute(vehID=vid, edgeList=[(current_edge)])
             try:
                 traci.vehicle.setStop(edgeID=current_edge,duration=duration,vehID=vid, laneIndex=current_lane[-1],pos=parking_position)
@@ -201,8 +197,6 @@ class VehicleManager():
             except traci.exceptions.TraCIException:
                 print(f"parking stop to close to break, no maneuver for {vid}")
                 break
-
-
     
     def get_vehicle_by_id(self, vid) -> Vehicle:
         vehicle = next(
