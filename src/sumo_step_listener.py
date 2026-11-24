@@ -10,6 +10,7 @@ from parking_area_utility_calculator import ParkingAreaCostCalculator
 import traci
 from datetime import datetime
 import helper
+import zlib
 
 
 class SumoStepListener(traci.StepListener):
@@ -27,15 +28,18 @@ class SumoStepListener(traci.StepListener):
         self.debug_vehicle = debug_vehicle
         self.cost_calculator = ParkingAreaCostCalculator(simconfig=self.simconfig)
 
+        self.skip_steps = 8
+        self.step_nr = 0
+
     # do a step in simulation
     def step(self, t):
+        self.step_nr += 1
         now = traci.simulation.getTime()
 
         # get  vehicle id
         for vid in traci.vehicle.getIDList():
-            # ignore persons who are not in a vehicle
-            if vid == "": 
-                print("vid is empty")                                          
+            # process cars only all k steps
+            if (zlib.crc32(vid.encode()) + self.step_nr) % self.skip_steps != 0:
                 continue
 
             # get route informations
