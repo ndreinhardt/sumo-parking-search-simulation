@@ -87,6 +87,10 @@ class VehicleManager():
 
                 available_edge = traci.lane.getEdgeID(laneID=available_lane)
 
+                # exclude forbidden edges
+                if available_edge in self.simconfig.get_denied_cruising_edges():
+                    continue
+
                 edge_vektor = helper.get_edge_vektor(available_edge)
                 angle_to_target = helper.calc_crossproduct(edge_vektor, target_vektor)
 

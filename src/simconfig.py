@@ -9,6 +9,9 @@ class SimConfig():
         if not isinstance(value, expected_type):
             raise TypeError(f"SimConfig: key: {key} needs type {expected_type}")
 
+    def load_denied_cruising_edges(self):
+        self.denied_cruising_edges = json.load(open("denied_cruising_edges.json"))       
+
     def load_configuration(self):
         # open simconf.json file and validate
         try:
@@ -107,6 +110,8 @@ class SimConfig():
             print(f"SimCOnfig: Please make sure that key: '{e.args[0]}' is set in the simconfig.json")
             exit(False)
 
+    def get_denied_cruising_edges(self):
+        return self.denied_cruising_edges
 
     def get_path(self) -> str:
         return self.path

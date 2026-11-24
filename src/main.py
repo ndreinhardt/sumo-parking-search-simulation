@@ -33,6 +33,7 @@ if __name__ == "__main__":
 
     # load simconfig
     simconfig = SimConfig(path=args.sim_config, debug=bool(args.debug))
+    simconfig.load_denied_cruising_edges()
     simconfig.load_configuration()
 
     # create vehicle_manager
