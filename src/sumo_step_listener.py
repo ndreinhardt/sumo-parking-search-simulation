@@ -204,7 +204,7 @@ class SumoStepListener(traci.StepListener):
                     vehicle.set_park_in_done_timestamp(timestamp=park_in_done_timestamp)
 
                 # currently parking in
-                if now < park_in_done_timestamp:
+                if now + 1 < park_in_done_timestamp:
                     continue
 
                 # park-in done: remove vehicle before stop ends 
