@@ -11,6 +11,8 @@ import traci
 from datetime import datetime
 import helper
 import zlib
+import sumolib
+from sumolib.net import Net
 
 
 class SumoStepListener(traci.StepListener):
@@ -19,7 +21,8 @@ class SumoStepListener(traci.StepListener):
     parking_area_manager: ParkingAreaManager
     cost_calculator: ParkingAreaCostCalculator
 
-    def __init__(self, vehicle_manager, simconfig: SimConfig, parking_area_manager, exporter: DataExporter, debug_vehicle: str):
+    def __init__(self, vehicle_manager, simconfig: SimConfig, parking_area_manager, exporter: DataExporter, 
+                 debug_vehicle: str, net: Net):
         super().__init__()
         self.vehicle_manager = vehicle_manager
         self.simconfig = simconfig
@@ -27,6 +30,7 @@ class SumoStepListener(traci.StepListener):
         self.exporter = exporter
         self.debug_vehicle = debug_vehicle
         self.cost_calculator = ParkingAreaCostCalculator(simconfig=self.simconfig)
+        self.net = net
 
         self.skip_steps = 8
         self.step_nr = 0
@@ -52,7 +56,8 @@ class SumoStepListener(traci.StepListener):
             # ignore vehicles which are not on the road
             if current_lane == "":
                 continue
-            current_edge = traci.lane.getEdgeID(current_lane)
+            # current_edge = traci.lane.getEdgeID(current_lane)
+            current_edge = current_lane.rsplit("_", 1)[0]
 
             # ------------------------------------------------------------------------------------------
             # do state transitions
@@ -223,11 +228,11 @@ class SumoStepListener(traci.StepListener):
 
 
         # clear parking areas
-        if traci.simulation.getTime() % 60 == 0:
+        if now % 60 == 0:
             self.parking_area_manager.clear_parking_areas(time_now=now)
 
         # add global metrics
-        if traci.simulation.getTime() % self.simconfig.get_update_interval() == 0:
+        if now % self.simconfig.get_update_interval() == 0:
             self.exporter.add_global_metric(timestamp=now)
             self.exporter.export_global_metrics()
             self.exporter.export_vehicle_metrics()

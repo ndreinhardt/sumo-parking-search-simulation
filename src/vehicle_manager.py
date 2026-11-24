@@ -5,12 +5,15 @@ import traci
 import math
 import random
 import helper
+import sumolib
+from sumolib.net import Net
 
 class VehicleManager():
-    def __init__(self, simconfig):
+    def __init__(self, simconfig, net: Net):
         self.simconfig: SimConfig = simconfig
         self.vehicle_list: list[Vehicle] = []
         self.vehicles_added_in_current_interval = 0
+        self.net = net
 
         parking_duration_ranges = self.simconfig.get_parking_durations()
         # "0-60" -> (0, 60)
@@ -46,51 +49,74 @@ class VehicleManager():
 
 
     def generate_cruising_route(self, vid, current_edge, current_lane):
+        # first entry of new route is current edge with current lane
         new_route = [(current_edge, current_lane)]
         vehicle = self.get_vehicle_by_id(vid=vid)
         vehicle_max_distance = vehicle.get_search_radius()
         vehicle_target_pos = vehicle.get_target_position()
 
+        # variable is used to iterate trought the planing
         used_edge = current_edge
-
         routing_recursion_depth = self.simconfig.get_routing_lookahead_depth()
         edges_planed = 0
 
         new_route = [(current_edge, current_lane)]
 
+        # plan as much edges as set in the config
         while edges_planed < routing_recursion_depth:
-            used_junction = traci.edge.getToJunction(edgeID=used_edge)
+            # find next junction
+            #used_junction = traci.edge.getToJunction(edgeID=used_edge)
+            #junction_pos = traci.junction.getPosition(junctionID=used_junction)
+            used_junction = self.net.getEdge(used_edge).getToNode().getID()
+            junction_pos = self.net.getEdge(used_edge).getToNode().getCoord()
 
-            junction_pos = traci.junction.getPosition(junctionID=used_junction)
+            # calculate the direction of the target from the next junction
             target_vektor = helper.get_vektor_of_two_points(junction_pos, vehicle_target_pos)
 
-            lane_count = traci.edge.getLaneNumber(edgeID=used_edge)
+            # check amount of lanes on current edge which are usable (to find all connections from all lanes later)
+            #lane_count = traci.edge.getLaneNumber(edgeID=used_edge)
+            lane_count = self.net.getEdge(used_edge).getLaneNumber()
             lanes_available = []
             for lane_number in range(0, lane_count):
                 lane_name = used_edge + "_" + str(lane_number)
-                if "passenger" in traci.lane.getAllowed(laneID=lane_name):
+                #if "passenger" in traci.lane.getAllowed(laneID=lane_name):
+                if self.net.getLane(lane_name).allows("passenger"):
                     lanes_available.append(lane_name)
-
             amount_of_usable_lanes = len(lanes_available)
 
-            lane_links = ()
+            # find all links (following lanes)
+            print(f"DEBUG: edge: {used_edge}")
+            lane_links = []
             for lane_link_runner in lanes_available:
-                lane_links += traci.lane.getLinks(laneID=lane_link_runner)
+                #lane_links += traci.lane.getLinks(laneID=lane_link_runner)
+                #print(f"traci {lane_links}")
+                for c in self.net.getLane(lane_link_runner).getOutgoing():
+                    lane_links.append(c.getToLane().getID())
+                print(f"sumolib lanelinks {lane_links}")
 
+            # now find all allowed options from the lane links, which are available
             local_options = []
-
             for available_links in lane_links:
-                available_lane = available_links[0]
+                available_lane = available_links
 
-                if "passenger" not in traci.lane.getAllowed(laneID=available_lane):
+                # check if vehicle is allowed
+                #if "passenger" not in traci.lane.getAllowed(laneID=available_lane):
+                print(f"sumolib available lane {available_lane}")
+                if not self.net.getLane(available_lane).allows("passenger"):
                     continue
 
-                available_edge = traci.lane.getEdgeID(laneID=available_lane)
+                # get edge    
+                #available_edge = traci.lane.getEdgeID(laneID=available_lane)
+                available_edge = self.net.getLane(available_lane).getEdge().getID()
 
                 # exclude forbidden edges
                 if available_edge in self.simconfig.get_denied_cruising_edges():
                     continue
+                # highway.service verbieten
+                if self.net.getEdge(available_edge).getType() == "highway.service":
+                    continue
 
+                # calculate vector of edge
                 edge_vektor = helper.get_edge_vektor(available_edge)
                 angle_to_target = helper.calc_crossproduct(edge_vektor, target_vektor)
 
@@ -103,8 +129,10 @@ class VehicleManager():
                                 "seed": random.randint(1, 100)}
                 local_options.append(local_option)
             
-            distance_to_target = traci.simulation.getDistance2D(x1=vehicle_target_pos[0], y1=vehicle_target_pos[1],
-                                                                x2=junction_pos[0], y2=junction_pos[1], isDriving=False)
+            #distance_to_target = traci.simulation.getDistance2D(x1=vehicle_target_pos[0], y1=vehicle_target_pos[1],
+            #                                                    x2=junction_pos[0], y2=junction_pos[1], isDriving=False)
+
+            distance_to_target = math.dist(vehicle_target_pos, junction_pos)
             
             if len(local_options) == 0:
                 break
@@ -126,7 +154,8 @@ class VehicleManager():
             used_edge = new_edge
 
             # prevent short last edge
-            edge_length = traci.lane.getLength(new_route[-1][0] + "_" + new_route[-1][1][-1])
+            #edge_length = traci.lane.getLength(new_route[-1][0] + "_" + new_route[-1][1][-1])
+            edge_length = self.net.getLane(new_route[-1][0] + "_" + new_route[-1][1][-1]).getLength()
             if (len(new_route) >= routing_recursion_depth) and (edge_length < 20):
                 routing_recursion_depth +=1
 
@@ -144,7 +173,7 @@ class VehicleManager():
         stops = list(traci.vehicle.getStops(vehID=vid))
         try:
             if len(stops) >= 1:
-                traci.vehicle.replaceStop(nextStopIndex=0, edgeID=new_route[-1][0], duration=7, vehID=vid, laneIndex=new_route[-1][1][-1], pos=int(edge_length*0.5))
+                traci.vehicle.replaceStop(nextStopIndex=0, edgeID=new_route[-1][0], duration=7, vehID=vid, laneIndex=new_route[-1][1][-1], pos=int(edge_length*0.9))
             else:
                 traci.vehicle.setStop(edgeID=new_route[-1][0], duration=0, vehID=vid, laneIndex=new_route[-1][1][-1], pos=int(edge_length*0.9))
         except traci.exceptions.TraCIException as e:
@@ -158,19 +187,20 @@ class VehicleManager():
         # generate a valid parking stop
         edge_length = traci.lane.getLength(laneID=current_lane)
         duration = self.simconfig.get_park_in_delay_in_seconds() + 1
-        #TODO: needs testing
+        #TODO: needs testing - ERROR vehicles fahren nach stop weiter
         while True:    
-            if edge_length < 20:
+            if edge_length < 30:
                 parking_position = int(edge_length)
             else:
-                parking_position = max(20, int(edge_length * (random.randint(0, 100) / 100)))
+                parking_position = max(30, int(edge_length * (random.randint(0, 100) / 100)))
             print(f"{vid} parking position={parking_position}")
             traci.vehicle.setRoute(vehID=vid, edgeList=[(current_edge)])
             try:
                 traci.vehicle.setStop(edgeID=current_edge,duration=duration,vehID=vid, laneIndex=current_lane[-1],pos=parking_position)
                 break
             except traci.exceptions.TraCIException:
-                print("parking stop to close to break")
+                print(f"parking stop to close to break, no maneuver for {vid}")
+                break
 
 
     

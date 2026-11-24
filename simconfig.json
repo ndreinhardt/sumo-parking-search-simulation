@@ -1,7 +1,7 @@
 {
   "parking_areas": {
     "parking_area_file_path" : "parking_areas.json",
-    "initial_occupacity_percentage": 100,
+    "initial_occupacity_percentage": 0,
     "on_street_capacity_per_100_m": 7,
     "parking_costs_euro_per_hour": {
         "on_street": 2.0,
