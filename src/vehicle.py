@@ -46,10 +46,16 @@ class Vehicle():
                   TimeStamps.END_OF_CRUISING: None,
                   TimeStamps.PARK_IN_DONE: None}
         self.parking_duration = parking_duration
+        self.route = None
 
         traci.vehicle.setParameter(self.vehicle_id,"parking_duration",self.parking_duration)
         traci.vehicle.setParameter(self.vehicle_id,"target_edge",self.target_edge)
-    
+
+    def set_route(self, route):
+        self.route = route
+
+    def get_route(self):
+        return self.route
 
     def get_state(self):
         return self.state

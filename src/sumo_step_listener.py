@@ -51,16 +51,11 @@ class SumoStepListener(traci.StepListener):
 
         self.step_nr += 1
 
-
         # get  vehicle id
         for vid in traci.vehicle.getIDList():
             # process cars only all k steps
             if (zlib.crc32(vid.encode()) + self.step_nr) % self.skip_steps != 0:
                 continue
-
-            # get route informations
-            route = traci.vehicle.getRoute(vid)
-            route_index = traci.vehicle.getRouteIndex(vid)
 
             # get vehicle and position
             vehicle = self.vehicle_manager.get_vehicle_by_id(vid)
@@ -71,16 +66,25 @@ class SumoStepListener(traci.StepListener):
             # current_edge = traci.lane.getEdgeID(current_lane)
             current_edge = current_lane.rsplit("_", 1)[0]
 
+            # skip connector edges
+            if current_edge[0] == ":":
+                continue
+
             # ------------------------------------------------------------------------------------------
             # do state transitions
             # ------------------------------------------------------------------------------------------
             if vehicle != None:
                 vehicle_state = vehicle.get_state()
-                remaining_distance = vehicle.get_distance_to_target_edge(edge=current_edge)
 
                 # ignore vehicle outside city
                 if vehicle_state == VehicleState.IGNORE:
                     continue
+
+                # get route informations
+                route = vehicle.get_route()
+                route_index = route.index(current_edge)
+                                
+                remaining_distance = vehicle.get_distance_to_target_edge(edge=current_edge)
 
                 # generate new routes if current edge is last edge
                 if (route_index >= len(route)-1) and (vehicle_state != VehicleState.PARKING_MANEUVER):
@@ -95,6 +99,10 @@ class SumoStepListener(traci.StepListener):
             # create vehicle objects       
             # TODO: add traci.stop at the end of the target edge
             else:
+                # get route informations
+                route = traci.vehicle.getRoute(vid)
+                route_index = traci.vehicle.getRouteIndex(vid)
+
                 # check if vehicle target is in the city
                 vehicle_targe_edge = route[-1]
                 city_center = self.simconfig.get_city_center()
@@ -111,6 +119,7 @@ class SumoStepListener(traci.StepListener):
                         except:
                             continue
                         vehicle_targe_edge = closest_edge
+                        route = traci.vehicle.getRoute(vid)
                         break
                 # ignore trips, starting in altstadt or ending outside altstadt
                 else:
@@ -118,7 +127,7 @@ class SumoStepListener(traci.StepListener):
 
                 # add vehicle to python
                 self.vehicle_manager.add_vehicle(vid=vid,state=new_vehicle_state, 
-                                                    target_edge=vehicle_targe_edge)
+                                                    target_edge=vehicle_targe_edge, route=route)
                 new_vehicle = self.vehicle_manager.get_vehicle_by_id(vid=vid)
                 new_vehicle.add_timestamp(key=TimeStamps.START_OF_TRAVEL, value=now)
 

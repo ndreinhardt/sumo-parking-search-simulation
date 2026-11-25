@@ -28,7 +28,7 @@ class VehicleManager():
         return duration
 
 
-    def add_vehicle(self, vid, target_edge, state):
+    def add_vehicle(self, vid, target_edge, state, route):
         if any(v.get_vehicle_id() == vid for v in self.vehicle_list):
             return(False)
 
@@ -42,6 +42,7 @@ class VehicleManager():
             observation_window_size=self.simconfig.get_observation_window_size(),
             parking_duration=self.generate_parking_duration()
         )
+        new_vehicle.set_route(route=route)
 
         self.vehicle_list.append(new_vehicle)
         self.vehicles_added_in_current_interval +=1
@@ -76,6 +77,8 @@ class VehicleManager():
             # bonus richtung des Ziels
             if new_direction == local_option["direction_of_target"]:
                 turn_bonus = 1
+            elif new_direction in ["R","L"] and local_option["direction_of_target"]:
+                turn_bonus = 0.5
             else:
                 turn_bonus = 0
 
@@ -209,6 +212,7 @@ class VehicleManager():
         new_route_only_edges = [e[0] for e in new_route]
 
         traci.vehicle.setRoute(vehID=vid, edgeList=new_route_only_edges)
+        vehicle.set_route(route=new_route_only_edges)
         edge_length = traci.lane.getLength(new_route[-1][1])
 
         # set stop markers at the end of the edge
