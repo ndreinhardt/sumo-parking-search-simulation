@@ -33,20 +33,24 @@ class SumoStepListener(traci.StepListener):
         self.cost_calculator = ParkingAreaCostCalculator(simconfig=self.simconfig)
         self.net = net
         self.step_nr = 0
+        self.setp_length = 0.25
+        self.simstart = 0
 
         # configure
         self.skip_steps = 4
 
     # do a step in simulation
     def step(self, t):
-
-
         # dev
         # helper.find_and_save_altstadt_edges(net=self.net, city_center=self.simconfig.get_city_center())
-
+        if self.simstart == 0:
+            self.simstart = traci.simulation.getTime()
+            now = self.simstart
+        else:
+            now = self.simstart + self.step_nr * self.setp_length
 
         self.step_nr += 1
-        now = traci.simulation.getTime()
+
 
         # get  vehicle id
         for vid in traci.vehicle.getIDList():
@@ -94,8 +98,21 @@ class SumoStepListener(traci.StepListener):
                 # check if vehicle target is in the city
                 vehicle_targe_edge = route[-1]
                 city_center = self.simconfig.get_city_center()
-                if helper.check_if_edge_in_city(edge=vehicle_targe_edge, city_center=city_center) and "bus" not in vid:
+                if not helper.check_if_edge_in_city(edge=current_edge, city_center=city_center) and helper.check_if_edge_in_city(edge=vehicle_targe_edge, city_center=city_center) and "bus" not in vid:
                     new_vehicle_state = VehicleState.INCOMING
+                    # regenerate target for vehicle
+                    while True:                        
+                        random_pos_in_altstadt = self.parking_area_manager.generate_random_target_in_altstadt(x=self.simconfig.get_city_center()[0],
+                                                    y=self.simconfig.get_city_center()[1], radius=self.simconfig.get_search_radius())
+                        closest_edge = self.parking_area_manager.find_closest_edge_to_position(x=random_pos_in_altstadt[0],
+                                                    y=random_pos_in_altstadt[1], edges=self.simconfig.get_altstadt_edges())
+                        try:
+                            traci.vehicle.changeTarget(vehID=vid, edgeID=closest_edge)
+                        except:
+                            continue
+                        vehicle_targe_edge = closest_edge
+                        break
+                # ignore trips, starting in altstadt or ending outside altstadt
                 else:
                     new_vehicle_state = VehicleState.IGNORE
 

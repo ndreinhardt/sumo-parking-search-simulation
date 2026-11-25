@@ -1,5 +1,6 @@
 import traci
 import math
+import random
 from models import ParkingAreaType
 from parking_area import ParkingArea
 from simconfig import SimConfig
@@ -22,6 +23,26 @@ class ParkingAreaManager():
     # TODO: implement a check for parking areas on this edge
     def check_edge_for_parking_slots(self, edge):
         return None
+
+
+    def generate_random_target_in_altstadt(self,x,y,radius):
+        angle = random.uniform(0, 2 * math.pi)
+        distance = radius * math.sqrt(random.random())
+
+        px = x + distance * math.cos(angle)
+        py = y + distance * math.sin(angle)
+        return px, py
+
+    def find_closest_edge_to_position(self,x,y, edges):
+        value_pairs = {}
+        for edge, values in edges.items():
+            if values["type"] != "highway.residential":
+                continue
+            distance = math.dist((x, y), (values["posx"], values["posy"]))
+            value_pairs[edge] = distance
+
+        return min(value_pairs, key=value_pairs.get)
+
 
 
     def init_parking_areas(self):
