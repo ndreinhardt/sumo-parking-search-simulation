@@ -2,6 +2,17 @@ import traci
 import math
 
 
+def angle_to_direction(angle):
+    a = angle % 360  # macht aus z. B. -90 → 270
+    if a < 45 or a >= 315:
+        return "F"
+    if a < 135:
+        return "R"
+    if a < 225:
+        return "B"
+    return "L"
+
+
 def get_edge_vektor(edge):
     from_junction = traci.edge.getFromJunction(edgeID=edge)
     to_junction = traci.edge.getToJunction(edgeID=edge)
@@ -26,15 +37,14 @@ def get_vektor_of_two_points(p1, p2):
 
 
 def calc_crossproduct(v1, v2):
-    norm_v1 = math.hypot(*v1)
-    norm_v2 = math.hypot(*v2)
-
-    # no division by zero
-    if norm_v1 == 0 or norm_v2 == 0:
-        return 0.0  
-
     # Skalarprodukt
-    angle = math.acos((v1[0]*v2[0] + v1[1]*v2[1]) / (norm_v1 * norm_v2))
+    dot = v1[0] * v2[0] + v1[1] * v2[1]
+
+    # Kreuzprodukt (z-Komponente)
+    cross = v1[0] * v2[1] - v1[1] * v2[0]
+
+    # Minus, damit positive Winkel = rechts
+    angle = math.atan2(-cross, dot)
 
     return round(math.degrees(angle), 2)
 

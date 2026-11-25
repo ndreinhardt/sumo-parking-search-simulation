@@ -48,6 +48,49 @@ class VehicleManager():
         return(True)
 
 
+
+# local_option = {"edge": available_edge,
+#     "lane": available_lane,
+#     "angle_to_new_edge": round(angle_to_new_edge / 45) * 45,
+#     "angle_to_target": round(angle_to_target / 45) * 45,
+#     "direction_of_new_edge": helper.angle_to_direction(angle_to_new_edge),
+#     "direction_of_target": helper.angle_to_direction(angle_to_target),
+#     "repeatings": edge_repeatings,
+#     "seed": random.randint(1, 100)}
+
+    def find_best_local_option(self, local_options):
+        turn_penalties = {"F": 0, "R": 0.25, "L": 0.75, "B": 1}
+
+        best_option = None
+        best_value = None
+
+        for local_option in local_options:
+            new_direction = local_option["direction_of_new_edge"]
+
+            # malus abbiegen
+            turn_penalty = turn_penalties[new_direction]
+
+            # malus besuchte Kanten
+            visited_penalty = local_option["repeatings"]
+
+            # bonus richtung des Ziels
+            if new_direction == local_option["direction_of_target"]:
+                turn_bonus = 1
+            else:
+                turn_bonus = 0
+
+            local_option_value = turn_bonus - turn_penalty - visited_penalty
+
+            if best_value is None or local_option_value > best_value:
+                best_value = local_option_value
+                best_option = local_option
+
+            print(f"local option {local_option} hat value {local_option_value}")
+
+        return best_option    
+            
+
+
     def generate_cruising_route(self, vid, current_edge, current_lane):
         # first entry of new route is current edge with current lane
         new_route = [(current_edge, current_lane)]
@@ -114,14 +157,21 @@ class VehicleManager():
                     continue
 
                 # calculate vector of edge
-                edge_vektor = helper.get_edge_vektor(available_edge)
-                angle_to_target = helper.calc_crossproduct(edge_vektor, target_vektor)
+                current_edge_vektor = helper.get_edge_vektor(used_edge)
+                new_edge_vektor = helper.get_edge_vektor(available_edge)
+                angle_to_new_edge = helper.calc_crossproduct(current_edge_vektor, new_edge_vektor)
+                print(f"angle to new edge {angle_to_new_edge}")
+                angle_to_target = helper.calc_crossproduct(current_edge_vektor, target_vektor)
+                print(f"angle to target {angle_to_target}")
 
                 edge_repeatings = vehicle.get_edge_repeatings(available_edge)
 
                 local_option = {"edge": available_edge,
                                 "lane": available_lane,
-                                "angle": round(angle_to_target / 45) * 45,
+                                "angle_to_new_edge": round(angle_to_new_edge / 45) * 45,
+                                "angle_to_target": round(angle_to_target / 45) * 45,
+                                "direction_of_new_edge": helper.angle_to_direction(angle_to_new_edge),
+                                "direction_of_target": helper.angle_to_direction(angle_to_target),
                                 "repeatings": edge_repeatings,
                                 "seed": random.randint(1, 100)}
                 local_options.append(local_option)
@@ -134,14 +184,9 @@ class VehicleManager():
             if len(local_options) == 0:
                 break
 
-            # inside max distance
-            if distance_to_target < vehicle_max_distance:
-                best_option = min(local_options, key=lambda option: (option["repeatings"], option["angle"], option["seed"]))
+            # find best option
+            best_option = self.find_best_local_option(local_options=local_options)
 
-            # outside max distance 
-            else:
-                best_option = min(local_options, key=lambda option: (option["angle"], option["repeatings"], option["seed"]))
-            
             # append new edge
             new_edge = best_option["edge"]
             new_lane = best_option["lane"]
@@ -184,7 +229,7 @@ class VehicleManager():
         # generate a valid parking stop
         edge_length = traci.lane.getLength(laneID=current_lane)
         duration = self.simconfig.get_park_in_delay_in_seconds() + 1
-        #TODO: needs testing - ERROR vehicles schaffen stop oft nicht
+        #TODO: needs testing 
         while True:    
             if edge_length < 30:
                 parking_position = int(edge_length)

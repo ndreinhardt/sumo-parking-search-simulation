@@ -48,6 +48,7 @@ class Vehicle():
         self.parking_duration = parking_duration
 
         traci.vehicle.setParameter(self.vehicle_id,"parking_duration",self.parking_duration)
+        traci.vehicle.setParameter(self.vehicle_id,"target_edge",self.target_edge)
     
 
     def get_state(self):
