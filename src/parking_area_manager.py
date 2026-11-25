@@ -35,8 +35,10 @@ class ParkingAreaManager():
 
     def find_closest_edge_to_position(self,x,y, edges):
         value_pairs = {}
+        allowed_road_types = self.simconfig.get_allowed_road_types()
         for edge, values in edges.items():
-            if values["type"] != "highway.residential":
+            # print(f"edge {edge} values {values}")
+            if not helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=values["type"]):
                 continue
             distance = math.dist((x, y), (values["posx"], values["posy"]))
             value_pairs[edge] = distance
@@ -85,7 +87,10 @@ class ParkingAreaManager():
         parking_edges = []
         for edge, value in self.simconfig.get_altstadt_edges().items():
 
-            if value["type"] != "highway.residential":
+            # exclude roads verbieten
+            allowed_road_types = self.simconfig.get_allowed_road_types()
+            edge_types = value["type"]
+            if not helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=edge_types):
                 continue
             
             drivable_lane_count = 0

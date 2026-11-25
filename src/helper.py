@@ -5,6 +5,18 @@ import sumolib
 from sumolib.net import Net
 
 
+def check_if_edge_is_car_friendly(allowed_road_types, edge_types):
+    # isdisjoint ist true, wenn beide listen keinen gemeinsamen eintrag haben
+
+    #print(f"compare allowed {allowed_road_types} with current type {set(edge_types)}")
+    if allowed_road_types.isdisjoint(set(edge_types)):
+        #print("nichts gemeinsam")
+        return False
+    else:
+        #print("gemeinsamkeiten vorhanden")
+        return True
+
+
 def find_and_save_altstadt_edges(net:Net, city_center):
     all_edges = traci.edge.getIDList()
     altstadt_edges = {}
@@ -17,7 +29,7 @@ def find_and_save_altstadt_edges(net:Net, city_center):
             altstadt_edges[edge] = {
                 "posx": edge_pos[0],
                 "posy": edge_pos[1],
-                "type": net.getEdge(edge).getType()
+                "type": net.getEdge(edge).getType().split("|")
             }
 
     with open("altstadt_edges.json", "w") as f:

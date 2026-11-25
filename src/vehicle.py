@@ -29,7 +29,7 @@ class ObservedEdge():
     
 class Vehicle():
     def __init__(self, state, vid, target_edge, search_radius, price_expectation, 
-                 distance_expectation, observation_window_size, parking_duration):
+                 distance_expectation, observation_window_size, parking_duration, target_pos):
         self.state = state
         self.vehicle_id = vid
         self.search_radius = search_radius
@@ -40,7 +40,7 @@ class Vehicle():
         self.visited_edges = []
         self.recent_edge = None
         self.observation_window_size = observation_window_size
-        self.target_position = helper.get_middle_of_edge_position(edge=target_edge)
+        self.target_position = target_pos
         self.timestamps = {TimeStamps.START_OF_TRAVEL: None,
                   TimeStamps.START_OF_CRUISING: None,
                   TimeStamps.END_OF_CRUISING: None,
@@ -50,6 +50,10 @@ class Vehicle():
 
         traci.vehicle.setParameter(self.vehicle_id,"parking_duration",self.parking_duration)
         traci.vehicle.setParameter(self.vehicle_id,"target_edge",self.target_edge)
+
+    def update_sumo_parameters(self, now):
+        search_time = round((now - self.get_timestamp(key=TimeStamps.START_OF_CRUISING)) / 60,1)
+        traci.vehicle.setParameter(self.vehicle_id,"search_time",search_time)
 
     def set_route(self, route):
         self.route = route
@@ -209,8 +213,6 @@ class Vehicle():
         traci.poi.add(color=(0,160,0,255), x=self.target_position[0], y=self.target_position[1], poiID=self.vehicle_id + str(seed), 
                         poiType="marker", width=5, height=5, layer=10)
 
-        traci.poi.add(color=(200,160,255,255), x=self.target_position[0], y=self.target_position[1], poiID=self.vehicle_id + str(seed) + "_radius", 
-                        poiType="marker", width=int(self.search_radius*2), height=int(self.search_radius*2))
 
 
 

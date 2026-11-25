@@ -28,7 +28,7 @@ class VehicleManager():
         return duration
 
 
-    def add_vehicle(self, vid, target_edge, state, route):
+    def add_vehicle(self, vid, target_edge, state, route, target_pos):
         if any(v.get_vehicle_id() == vid for v in self.vehicle_list):
             return(False)
 
@@ -40,7 +40,8 @@ class VehicleManager():
             state=state,
             target_edge=target_edge,
             observation_window_size=self.simconfig.get_observation_window_size(),
-            parking_duration=self.generate_parking_duration()
+            parking_duration=self.generate_parking_duration(),
+            target_pos=target_pos
         )
         new_vehicle.set_route(route=route)
 
@@ -75,10 +76,12 @@ class VehicleManager():
             visited_penalty = local_option["repeatings"]
 
             # bonus richtung des Ziels
-            if new_direction == local_option["direction_of_target"]:
+            target_direction = local_option["direction_of_target"]
+
+            if new_direction == target_direction:
                 turn_bonus = 1
-            elif new_direction in ["R","L"] and local_option["direction_of_target"]:
-                turn_bonus = 0.5
+            elif target_direction == "B" and new_direction in ("R", "L"):
+                turn_bonus = 1 #0.5
             else:
                 turn_bonus = 0
 
@@ -88,13 +91,13 @@ class VehicleManager():
                 best_value = local_option_value
                 best_option = local_option
 
-            print(f"local option {local_option} hat value {local_option_value}")
+            #print(f"local option {local_option} hat value {local_option_value}")
 
         return best_option    
             
 
 
-    def generate_cruising_route(self, vid, current_edge, current_lane):
+    def generate_cruising_route(self, vid, current_edge, current_lane, now):
         # first entry of new route is current edge with current lane
         new_route = [(current_edge, current_lane)]
         vehicle = self.get_vehicle_by_id(vid=vid)
@@ -155,17 +158,20 @@ class VehicleManager():
                 # exclude forbidden edges
                 if available_edge in self.simconfig.get_denied_cruising_edges():
                     continue
-                # highway.service verbieten
-                if self.net.getEdge(available_edge).getType() == "highway.service":
+
+                # exclude roads verbieten
+                allowed_road_types = self.simconfig.get_allowed_road_types()
+                edge_types = self.net.getEdge(available_edge).getType().split("|")
+                if not helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=edge_types):
                     continue
 
                 # calculate vector of edge
                 current_edge_vektor = helper.get_edge_vektor(used_edge)
                 new_edge_vektor = helper.get_edge_vektor(available_edge)
                 angle_to_new_edge = helper.calc_crossproduct(current_edge_vektor, new_edge_vektor)
-                print(f"angle to new edge {angle_to_new_edge}")
+                #print(f"angle to new edge {angle_to_new_edge}")
                 angle_to_target = helper.calc_crossproduct(current_edge_vektor, target_vektor)
-                print(f"angle to target {angle_to_target}")
+                #print(f"angle to target {angle_to_target}")
 
                 edge_repeatings = vehicle.get_edge_repeatings(available_edge)
 
@@ -185,6 +191,7 @@ class VehicleManager():
             distance_to_target = math.dist(vehicle_target_pos, junction_pos)
             
             if len(local_options) == 0:
+                print(f"no cruising options for vid {vid}")
                 break
 
             # find best option
@@ -213,6 +220,7 @@ class VehicleManager():
 
         traci.vehicle.setRoute(vehID=vid, edgeList=new_route_only_edges)
         vehicle.set_route(route=new_route_only_edges)
+        vehicle.update_sumo_parameters(now=now)
         edge_length = traci.lane.getLength(new_route[-1][1])
 
         # set stop markers at the end of the edge

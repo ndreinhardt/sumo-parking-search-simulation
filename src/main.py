@@ -10,6 +10,7 @@ from sumo_step_listener import SumoStepListener
 from parking_area_manager import ParkingAreaManager
 import random
 import sumolib
+import helper
 
 
 if __name__ == "__main__":
@@ -32,15 +33,15 @@ if __name__ == "__main__":
         print("Parser: mode not accepted")
         exit()
 
-    # load simconfig
-    simconfig = SimConfig(path=args.sim_config, debug=bool(args.debug))
-    simconfig.load_denied_cruising_edges()
-    simconfig.load_altstadt_edges()
-    simconfig.load_configuration()
-
     # load net file in python for faster routing
     net = sumolib.net.readNet("./InTUM/simulation/ingolstadt_24h.net.xml.gz")
 
+    # load simconfig
+    simconfig = SimConfig(path=args.sim_config, debug=bool(args.debug))
+    simconfig.load_configuration()
+    simconfig.load_allowed_road_types()
+    simconfig.load_denied_cruising_edges()
+    simconfig.load_altstadt_edges()
 
     # create vehicle_manager
     vehicle_manager = VehicleManager(simconfig=simconfig, net=net)
@@ -71,6 +72,10 @@ if __name__ == "__main__":
     traci.addStepListener(SumoStepListener(simconfig=simconfig, vehicle_manager=vehicle_manager, 
                                            parking_area_manager=parking_area_manager, exporter=exporter,
                                            debug_vehicle=args.debug_vehicle,net=net))
+
+
+    # dev
+    #helper.find_and_save_altstadt_edges(net=net, city_center=simconfig.get_city_center())
 
     # init parking areas
     parking_area_manager.init_parking_areas()

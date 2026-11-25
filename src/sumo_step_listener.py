@@ -41,8 +41,6 @@ class SumoStepListener(traci.StepListener):
 
     # do a step in simulation
     def step(self, t):
-        # dev
-        # helper.find_and_save_altstadt_edges(net=self.net, city_center=self.simconfig.get_city_center())
         if self.simstart == 0:
             self.simstart = traci.simulation.getTime()
             now = self.simstart
@@ -105,6 +103,7 @@ class SumoStepListener(traci.StepListener):
 
                 # check if vehicle target is in the city
                 vehicle_targe_edge = route[-1]
+                vehicle_target_pos = helper.get_middle_of_edge_position(vehicle_targe_edge)
                 city_center = self.simconfig.get_city_center()
                 if not helper.check_if_edge_in_city(edge=current_edge, city_center=city_center) and helper.check_if_edge_in_city(edge=vehicle_targe_edge, city_center=city_center) and "bus" not in vid:
                     new_vehicle_state = VehicleState.INCOMING
@@ -119,6 +118,7 @@ class SumoStepListener(traci.StepListener):
                         except:
                             continue
                         vehicle_targe_edge = closest_edge
+                        vehicle_target_pos = random_pos_in_altstadt
                         route = traci.vehicle.getRoute(vid)
                         break
                 # ignore trips, starting in altstadt or ending outside altstadt
@@ -127,7 +127,7 @@ class SumoStepListener(traci.StepListener):
 
                 # add vehicle to python
                 self.vehicle_manager.add_vehicle(vid=vid,state=new_vehicle_state, 
-                                                    target_edge=vehicle_targe_edge, route=route)
+                                                    target_edge=vehicle_targe_edge, route=route, target_pos=vehicle_target_pos)
                 new_vehicle = self.vehicle_manager.get_vehicle_by_id(vid=vid)
                 new_vehicle.add_timestamp(key=TimeStamps.START_OF_TRAVEL, value=now)
 
@@ -156,7 +156,7 @@ class SumoStepListener(traci.StepListener):
             if vehicle_state == VehicleState.ROUTING:
                 self.vehicle_manager.generate_cruising_route(vid=vid, 
                                                             current_edge=current_edge, 
-                                                            current_lane=current_lane)
+                                                            current_lane=current_lane, now=now)
                 
                 self.vehicle_manager.set_vehicle_state(vid=vid,state=VehicleState.CRUISING_FOR_PARKING)      
                 #traci.vehicle.highlight(vid, (100,255,0,255)) # green    
