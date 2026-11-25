@@ -12,6 +12,9 @@ class SimConfig():
     def load_denied_cruising_edges(self):
         self.denied_cruising_edges = json.load(open("denied_cruising_edges.json"))       
 
+    def load_altstadt_edges(self):
+            self.altstadt_edges= json.load(open("altstadt_edges.json"))    
+
     def load_configuration(self):
         # open simconf.json file and validate
         try:
@@ -112,6 +115,9 @@ class SimConfig():
 
     def get_denied_cruising_edges(self):
         return self.denied_cruising_edges
+
+    def get_altstadt_edges(self) -> dict:
+        return self.altstadt_edges
 
     def get_path(self) -> str:
         return self.path

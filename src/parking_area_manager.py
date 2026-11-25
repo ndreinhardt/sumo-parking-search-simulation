@@ -62,9 +62,11 @@ class ParkingAreaManager():
         density = self.simconfig.get_on_street_capacity()
 
         parking_edges = []
-        for edge in traci.edge.getIDList():
-            if not helper.check_if_edge_in_city(edge=edge, city_center=self.simconfig.get_city_center()):
+        for edge, value in self.simconfig.get_altstadt_edges().items():
+
+            if value["type"] != "highway.residential":
                 continue
+            
             drivable_lane_count = 0
             for lane_number in range (0, traci.edge.getLaneNumber(edge)):
                 if ("pedestrian" not in traci.lane.getAllowed(laneID=edge + "_" + str(lane_number))) and (edge[0] != ":"):

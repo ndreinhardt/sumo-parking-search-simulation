@@ -1,5 +1,29 @@
 import traci
 import math
+import json
+import sumolib
+from sumolib.net import Net
+
+
+def find_and_save_altstadt_edges(net:Net, city_center):
+    all_edges = traci.edge.getIDList()
+    altstadt_edges = {}
+
+    for edge in all_edges:
+        if edge[0] == ":":
+            continue
+        if check_if_edge_in_city(edge=edge,city_center=city_center):
+            edge_pos = get_middle_of_edge_position(edge=edge)
+            altstadt_edges[edge] = {
+                "posx": edge_pos[0],
+                "posy": edge_pos[1],
+                "type": net.getEdge(edge).getType()
+            }
+
+    with open("altstadt_edges.json", "w") as f:
+        json.dump(altstadt_edges, f, indent=2)
+
+    input("done")
 
 
 def angle_to_direction(angle):
