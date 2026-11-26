@@ -40,7 +40,7 @@ if __name__ == "__main__":
     simconfig = SimConfig(path=args.sim_config, debug=bool(args.debug))
     simconfig.load_configuration()
     simconfig.load_allowed_road_types()
-    simconfig.load_denied_cruising_edges()
+    simconfig.load_forbidden_lanes()
     simconfig.load_altstadt_edges()
 
     # create vehicle_manager

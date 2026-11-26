@@ -26,6 +26,9 @@ class ParkingAreaManager():
 
 
     def generate_random_target_in_altstadt(self,x,y,radius):
+        # make radius smaller, so targets are close to the real city center
+        radius = radius / 2.5
+
         angle = random.uniform(0, 2 * math.pi)
         distance = radius * math.sqrt(random.random())
 
@@ -127,10 +130,10 @@ class ParkingAreaManager():
             print(f"InitParkingAreas: added POIs to all Parking areas")
 
         # add city center marker
-        if self.simconfig.get_debug_mode():
-            city_center = self.simconfig.get_city_center()
-            traci.poi.add(color=(0,155,0,255), x=city_center[0], y=city_center[1], poiID="city_center", 
-                                poiType="marker", width=city_center[2]*2, height=city_center[2]*2, layer=0)
+        # if self.simconfig.get_debug_mode():
+        #     city_center = self.simconfig.get_city_center()
+        #     traci.poi.add(color=(0,155,0,255), x=city_center[0], y=city_center[1], poiID="city_center", 
+        #                         poiType="marker", width=city_center[2]*2, height=city_center[2]*2, layer=0)
 
     def park_vehicle(self, area_id, release_timestamp):
         area = next(
@@ -204,4 +207,5 @@ class ParkingAreaManager():
                 area.remove_release_timestamp(remove)
             global_releases += area_releases
 
-            area.update_poi_image()
+            if self.simconfig.get_debug_mode():
+                area.update_poi_image()

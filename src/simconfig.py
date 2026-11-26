@@ -9,8 +9,8 @@ class SimConfig():
         if not isinstance(value, expected_type):
             raise TypeError(f"SimConfig: key: {key} needs type {expected_type}")
 
-    def load_denied_cruising_edges(self):
-        self.denied_cruising_edges = json.load(open("denied_cruising_edges.json"))       
+    def load_forbidden_lanes(self):
+        self.forbidden_lanes = json.load(open("forbidden_lanes.json"))       
 
     def load_altstadt_edges(self):
         self.altstadt_edges= json.load(open("altstadt_edges.json"))    
@@ -116,8 +116,8 @@ class SimConfig():
             print(f"SimCOnfig: Please make sure that key: '{e.args[0]}' is set in the simconfig.json")
             exit(False)
 
-    def get_denied_cruising_edges(self):
-        return self.denied_cruising_edges
+    def get_forbidden_lanes(self):
+        return self.forbidden_lanes
 
     def get_allowed_road_types(self):
         return self.allowed_road_types

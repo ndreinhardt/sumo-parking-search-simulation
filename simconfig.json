@@ -28,7 +28,7 @@
     },
     "city_center": {
       "pos_x_in_meters": 5710,
-      "pos_y_in_meters": 4552,
+      "pos_y_in_meters": 4500,
       "radius_in_meters": 700
     },
     "cost_distribution":{

@@ -98,10 +98,11 @@ class VehicleManager():
 
 
     def generate_cruising_route(self, vid, current_edge, current_lane, now):
+        forbidden_lanes = self.simconfig.get_forbidden_lanes()
+
         # first entry of new route is current edge with current lane
         new_route = [(current_edge, current_lane)]
         vehicle = self.get_vehicle_by_id(vid=vid)
-        vehicle_max_distance = vehicle.get_search_radius()
         vehicle_target_pos = vehicle.get_target_position()
 
         # variable is used to iterate trought the planing
@@ -109,37 +110,38 @@ class VehicleManager():
         routing_recursion_depth = self.simconfig.get_routing_lookahead_depth()
         edges_planed = 0
 
-        new_route = [(current_edge, current_lane)]
-
         # plan as much edges as set in the config
         while edges_planed < routing_recursion_depth:
             # find next junction
-            #used_junction = traci.edge.getToJunction(edgeID=used_edge)
-            #junction_pos = traci.junction.getPosition(junctionID=used_junction)
-            used_junction = self.net.getEdge(used_edge).getToNode().getID()
             junction_pos = self.net.getEdge(used_edge).getToNode().getCoord()
 
             # calculate the direction of the target from the next junction
             target_vektor = helper.get_vektor_of_two_points(junction_pos, vehicle_target_pos)
 
             # check amount of lanes on current edge which are usable (to find all connections from all lanes later)
-            #lane_count = traci.edge.getLaneNumber(edgeID=used_edge)
             lane_count = self.net.getEdge(used_edge).getLaneNumber()
             lanes_available = []
             for lane_number in range(0, lane_count):
                 lane_name = used_edge + "_" + str(lane_number)
-                #if "passenger" in traci.lane.getAllowed(laneID=lane_name):
-                if self.net.getLane(lane_name).allows("passenger"):
+                # find usable edges, if lane count = 1, car needs possibility to continue
+                if (self.net.getLane(lane_name).allows("passenger") and lane_name not in forbidden_lanes) or lane_count == 1:
                     lanes_available.append(lane_name)
             amount_of_usable_lanes = len(lanes_available)
 
             # find all links (following lanes)
             lane_links = []
             for lane_link_runner in lanes_available:
-                #lane_links += traci.lane.getLinks(laneID=lane_link_runner)
-                #print(f"traci {lane_links}")
+                # transform sumolib lane object to lane names in a list
+                outgoing_lanes = []
                 for c in self.net.getLane(lane_link_runner).getOutgoing():
-                    lane_links.append(c.getToLane().getID())
+                    outgoing_lanes.append(c.getToLane().getID())
+
+                # check connected edges
+                for next_lane in outgoing_lanes:
+                    #print(f"vid {vid} lane {lane_name} has follower lane {next_lane}")
+                    if next_lane not in forbidden_lanes:
+                        #print(f"-> vid {vid} allowed to take lane {next_lane}")
+                        lane_links.append(next_lane)
 
             # now find all allowed options from the lane links, which are available
             local_options = []
@@ -154,10 +156,6 @@ class VehicleManager():
                 # get edge    
                 #available_edge = traci.lane.getEdgeID(laneID=available_lane)
                 available_edge = self.net.getLane(available_lane).getEdge().getID()
-
-                # exclude forbidden edges
-                if available_edge in self.simconfig.get_denied_cruising_edges():
-                    continue
 
                 # exclude roads verbieten
                 allowed_road_types = self.simconfig.get_allowed_road_types()
