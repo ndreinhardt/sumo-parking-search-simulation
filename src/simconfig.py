@@ -15,6 +15,10 @@ class SimConfig():
     def load_altstadt_edges(self):
         self.altstadt_edges= json.load(open("altstadt_edges.json"))    
 
+    def load_parking_areas(self):
+        self.on_street_parking_areas= json.load(open("on_street_parking_areas.json"))    
+        self.off_street_parking_areas= json.load(open("off_street_parking_areas.json"))    
+
     def load_allowed_road_types(self):
         self.allowed_road_types= set(json.load(open("allowed_road_types.json")))
 
@@ -118,6 +122,12 @@ class SimConfig():
 
     def get_forbidden_lanes(self):
         return self.forbidden_lanes
+
+    def get_on_street_parking_areas(self):
+        return self.on_street_parking_areas
+
+    def get_off_street_parking_areas(self):
+        return self.off_street_parking_areas
 
     def get_allowed_road_types(self):
         return self.allowed_road_types

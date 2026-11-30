@@ -1,0 +1,54 @@
+[
+  {
+    "edge": "749560273",
+    "amount": 414,
+    "name": "Tiefgarage Theater West"
+  },
+  {
+    "edge": "131634145#2",
+    "amount": 651,
+    "name": "Theater Ost mit Oberflächenparkplatz"
+  },
+  {
+    "edge": "40801039",
+    "amount": 441,
+    "name": "Tiefgarage Schloss mit Oberflächenparkplatz"
+  },
+  {
+    "edge": "40527181",
+    "amount": 377,
+    "name": "Tiefgarage Münster"
+  },
+  {
+    "edge": "307701133",
+    "amount": 719,
+    "name": "Tiefgarage Congress"
+  },
+  {
+    "edge": "-103053747",
+    "amount": 852,
+    "name": "Parkplatz Hallenbad"
+  },
+  {
+    "edge": "26451325#2",
+    "amount": 1437,
+    "name": "Parkplatz Festplatz"
+  },
+  {
+    "edge": "165520704#0",
+    "amount": 252,
+    "name": "Parkhaus Nordbahnhof"
+  },
+  {
+    "edge": "88888427",
+    "amount": 141,
+    "name": "Tiefgarage Zeughaus"
+  },
+ {
+    "edge": "32115605",
+    "amount": 436,
+    "name": "Tiefgarage Reduit Tilly"
+  }
+]
+
+

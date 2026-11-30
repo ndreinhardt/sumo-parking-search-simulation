@@ -51,78 +51,55 @@ class ParkingAreaManager():
 
 
     def init_parking_areas(self):
-        parking_area_count = 0
+        parking_area_id_counter = 0
         initial_occupacity = self.simconfig.get_initial_occupacity()
 
         # _init_off_street_parking_areas
         off_street_parking_areas = []
-        parking_areas_path = self.simconfig.get_parking_area_file_path()
-        parking_areas = []
-        try:
-            with open(parking_areas_path, "r", encoding="utf-8") as f:
-                parking_areas = json.load(f)
-                print(f"ParseParkingAreas: {parking_areas_path} syntax valid.")
-        except json.JSONDecodeError as e:
-            print(f"ParseParkingAreas: JSON-Error in {parking_areas_path}")
-            print(f"ParseParkingAreas: Error in Line {e.lineno}, column {e.colno}")
-            print(e)
-        except FileNotFoundError as e:
-            print(f"ParseParkingAreas: file {parking_areas_path} not foundss")
+        off_street_amount = 0
+        edge_list_with_capacities = self.simconfig.get_off_street_parking_areas()
 
-        #off_street = traci.parkingarea.getIDList()
-
-        for area in parking_areas:
-            edge = traci.lane.getEdgeID(laneID=area["lane"])
+        for area in edge_list_with_capacities:
             costs = self.simconfig.get_off_street_parking_costs()
             area_type = ParkingAreaType.OFF_STREET
-            new_parking_area = ParkingArea(capacity=area["capacity"], costs=costs, edge=edge, 
-                                           type=area_type, pid=parking_area_count, initial_occupacity=initial_occupacity)
-            parking_area_count +=1
+            new_parking_area = ParkingArea(capacity=area["amount"], costs=costs, edge=area["edge"], 
+                                            type=area_type, pid=parking_area_id_counter, initial_occupacity=initial_occupacity, name=area["name"])
+            parking_area_id_counter +=1
+            off_street_amount += area["amount"]
             off_street_parking_areas.append(new_parking_area)
 
-        print(f"InitParkingAreas: added {len(off_street_parking_areas)} off_street parking areas")
+        print(f"InitParkingAreas: added {len(off_street_parking_areas)} off_street parking areas with {off_street_amount} total slots")
 
 
         # _init_on_street_parking_areas
         on_street_parking_areas = []
-        density = self.simconfig.get_on_street_capacity()
+        on_street_amount = 0
+        edge_list_with_capacities = {}
 
-        parking_edges = []
-        for edge, value in self.simconfig.get_altstadt_edges().items():
+        for parking_area in self.simconfig.get_on_street_parking_areas():
+            road_sections = {edge: 0 for edge in parking_area["edge"]}
+            for _ in range(parking_area["amount"]):
+                # find road section with minimal amount
+                edge = min(road_sections, key=road_sections.get)
+                # plus 1
+                road_sections[edge] += 1
+            # remove edges without parking area
+            road_sections = {k: v for k, v in road_sections.items() if v != 0}
+            edge_list_with_capacities.update(road_sections)
 
-            # exclude roads verbieten
-            allowed_road_types = self.simconfig.get_allowed_road_types()
-            edge_types = value["type"]
-            if not helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=edge_types):
-                continue
-            
-            drivable_lane_count = 0
-            for lane_number in range (0, traci.edge.getLaneNumber(edge)):
-                if ("pedestrian" not in traci.lane.getAllowed(laneID=edge + "_" + str(lane_number))) and (edge[0] != ":"):
-                    drivable_lane_count +=1
-                    
-            if drivable_lane_count == 1:
-                parking_edges.append(edge)
-                    
-        for edge in parking_edges:
-            length = traci.lane.getLength(edge + "_0")
-            capacity = int(length / 100 * density)
-            if capacity <= 0:
-                continue
-
+        for edge, capacity in edge_list_with_capacities.items(): 
             costs = self.simconfig.get_on_street_parking_costs()
             area_type = ParkingAreaType.ON_STREET
-            new_parking_area = ParkingArea(capacity=capacity, costs=costs, edge=edge, 
-                                           type=area_type, pid=parking_area_count, initial_occupacity=initial_occupacity)
-            parking_area_count +=1
+            new_parking_area = ParkingArea(capacity=capacity, costs=costs, edge=edge,
+                                           type=area_type, pid=parking_area_id_counter, initial_occupacity=initial_occupacity)
+            parking_area_id_counter +=1
+            on_street_amount += capacity
             on_street_parking_areas.append(new_parking_area)
 
 
-        print(f"InitParkingAreas: added {len(on_street_parking_areas)} on_street parking areas")
+        print(f"InitParkingAreas: added {len(on_street_parking_areas)} on_street parking areas with {on_street_amount} total slots")
 
-        self.parking_areas = on_street_parking_areas + off_street_parking_areas
-
-        print(f"InitParkingAreas: initialized {len(self.parking_areas)} total parking areas")
+        self.parking_areas = on_street_parking_areas  + off_street_parking_areas
 
         if self.simconfig.get_debug_mode():
             for area in self.parking_areas:

@@ -210,7 +210,7 @@ class Vehicle():
         
     def add_vehicle_marker(self):    
         seed = random.randint(0,100)
-        size = 15 #5
+        size = 5
         traci.poi.add(color=(0,160,255,255), x=self.target_position[0], y=self.target_position[1], poiID=self.vehicle_id + str(seed), 
                         poiType="marker", width=size, height=size, layer=10)
 

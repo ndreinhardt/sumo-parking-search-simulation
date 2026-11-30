@@ -42,6 +42,7 @@ if __name__ == "__main__":
     simconfig.load_allowed_road_types()
     simconfig.load_forbidden_lanes()
     simconfig.load_altstadt_edges()
+    simconfig.load_parking_areas()
 
     # create vehicle_manager
     vehicle_manager = VehicleManager(simconfig=simconfig, net=net)

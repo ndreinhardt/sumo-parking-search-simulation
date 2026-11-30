@@ -4,7 +4,7 @@ import os
 import helper
 
 class ParkingArea():
-    def __init__(self, type, costs, capacity, edge, pid, initial_occupacity):
+    def __init__(self, type, costs, capacity, edge, pid, initial_occupacity, name = None):
         self.type = type
         self.costs = costs
         self.capacity = capacity
@@ -13,6 +13,7 @@ class ParkingArea():
         self.occupacity = round(capacity * initial_occupacity / 100)
         self.release_timestamps = []     
         self.target_position = helper.get_middle_of_edge_position(edge=edge)
+        self.name = name
 
 
     def get_type(self):
@@ -57,7 +58,7 @@ class ParkingArea():
     def add_poi(self):
         if self.type == ParkingAreaType.OFF_STREET:
             imgFile=os.path.abspath("./src/img/off_street_0.png")
-            size = 10
+            size = 30
             layer = 11
         elif self.type == ParkingAreaType.ON_STREET:
             imgFile=os.path.abspath("./src/img/on_street_0.png")
@@ -97,3 +98,6 @@ class ParkingArea():
         poi_id = "pid" + str(self.area_id)
 
         traci.poi.setImageFile(imageFile=imgFile, poiID=poi_id)
+
+        traci.poi.setParameter(objectID=poi_id,key="slots_used",value=self.occupacity)
+        traci.poi.setParameter(objectID=poi_id,key="name",value=self.name)
