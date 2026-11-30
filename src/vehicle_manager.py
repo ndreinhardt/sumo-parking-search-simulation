@@ -7,13 +7,15 @@ import random
 import helper
 import sumolib
 from sumolib.net import Net
+from parking_area_manager import ParkingAreaManager
 
 class VehicleManager():
-    def __init__(self, simconfig, net: Net, ):
+    def __init__(self, simconfig, net: Net, parking_area_manager: ParkingAreaManager):
         self.simconfig: SimConfig = simconfig
         self.vehicle_list: list[Vehicle] = []
         self.vehicles_added_in_current_interval = 0
         self.net = net
+        self.parking_area_manager = parking_area_manager
 
         parking_duration_ranges = self.simconfig.get_parking_durations()
         # "0-60" -> (0, 60)
@@ -28,9 +30,37 @@ class VehicleManager():
         return duration
 
 
-    def add_vehicle(self, vid, target_edge, state, route, target_pos):
+    def calculate_cruising_abort_timestamp(self,  now, duration, target_edge):
+        # parking costs
+        duration_full_half_hours = math.ceil(duration / 30)
+        cost_savings = round(duration_full_half_hours * (self.simconfig.get_off_street_parking_costs() - self.simconfig.get_on_street_parking_costs()),2)
+
+        # walking costs
+        closest_parking_garage_pid = self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)["parking_area"].get_name()
+        closest_parking_garage = round(self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)["distance"] / 1000,3)
+        walking_costs = round(2 * (closest_parking_garage - self.simconfig.get_average_parking_area_distance()) / self.simconfig.get_walking_speed(),2)
+
+        # petrol costs
+        petrol_costs_per_hour = self.simconfig.get_petrol_consumption_per_hour_in_liters() * self.simconfig.get_petrol_cost_in_euro_per_liter()
+
+        # personal
+        persons_in_car = self.simconfig.get_average_persons_in_vehicles()
+        cost_of_person = self.simconfig.get_cost_of_a_person()
+
+        # total costs
+        time_worth_cruising = round((cost_savings + persons_in_car * cost_of_person * walking_costs) / (petrol_costs_per_hour + persons_in_car * cost_of_person) * 60,1)
+        abort_timestamp = now + time_worth_cruising * 60
+
+        print(f"target_edge {target_edge} next garage in {closest_parking_garage} m ({closest_parking_garage_pid}) time worth cruising = {time_worth_cruising}")
+        
+        return round(abort_timestamp,1)
+
+
+    def add_vehicle(self, vid, target_edge, state, route, target_pos, now):
         if any(v.get_vehicle_id() == vid for v in self.vehicle_list):
             return(False)
+
+        parking_duration = self.generate_parking_duration()
 
         new_vehicle = Vehicle(
             vid=vid,
@@ -40,11 +70,12 @@ class VehicleManager():
             state=state,
             target_edge=target_edge,
             observation_window_size=self.simconfig.get_observation_window_size(),
-            parking_duration=self.generate_parking_duration(),
+            parking_duration=parking_duration,
             target_pos=target_pos
         )
         new_vehicle.set_route(route=route)
-
+        new_vehicle.add_timestamp(key=TimeStamps.START_OF_TRAVEL, value=now)
+        
         self.vehicle_list.append(new_vehicle)
         self.vehicles_added_in_current_interval +=1
         return(True)
@@ -239,12 +270,13 @@ class VehicleManager():
         # generate a valid parking stop
         edge_length = traci.lane.getLength(laneID=current_lane)
         duration = self.simconfig.get_park_in_delay_in_seconds() + 1
+        min_edge_position = 30
         #TODO: needs testing 
         while True:    
-            if edge_length < 30:
+            if edge_length < min_edge_position:
                 parking_position = int(edge_length)
             else:
-                parking_position = max(30, int(edge_length * (random.randint(0, 100) / 100)))
+                parking_position = int(edge_length * (random.randint(min_edge_position, 100) / 100))
             traci.vehicle.setRoute(vehID=vid, edgeList=[(current_edge)])
             try:
                 traci.vehicle.setStop(edgeID=current_edge,duration=duration,vehID=vid, laneIndex=current_lane[-1],pos=parking_position)

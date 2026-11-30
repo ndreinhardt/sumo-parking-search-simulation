@@ -45,8 +45,9 @@ if __name__ == "__main__":
     simconfig.load_parking_areas()
 
     # create vehicle_manager
-    vehicle_manager = VehicleManager(simconfig=simconfig, net=net)
     parking_area_manager = ParkingAreaManager(simconfig=simconfig)
+    vehicle_manager = VehicleManager(simconfig=simconfig, net=net, parking_area_manager=parking_area_manager)
+    
 
     # create exporter
     exporter = DataExporter(simconfig=simconfig, simconfig_file=args.sim_config,

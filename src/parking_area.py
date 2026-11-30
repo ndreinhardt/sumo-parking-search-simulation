@@ -15,6 +15,8 @@ class ParkingArea():
         self.target_position = helper.get_middle_of_edge_position(edge=edge)
         self.name = name
 
+    def get_name(self):
+        return self.name
 
     def get_type(self):
         return self.type
@@ -101,3 +103,5 @@ class ParkingArea():
 
         traci.poi.setParameter(objectID=poi_id,key="slots_used",value=self.occupacity)
         traci.poi.setParameter(objectID=poi_id,key="name",value=self.name)
+        traci.poi.setParameter(objectID=poi_id,key="edge",value=self.edge)
+        

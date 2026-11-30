@@ -44,7 +44,8 @@ class Vehicle():
         self.timestamps = {TimeStamps.START_OF_TRAVEL: None,
                   TimeStamps.START_OF_CRUISING: None,
                   TimeStamps.END_OF_CRUISING: None,
-                  TimeStamps.PARK_IN_DONE: None}
+                  TimeStamps.PARK_IN_DONE: None,
+                  TimeStamps.ABORT_CRUISING: None}
         self.parking_duration = parking_duration
         self.route = None
 

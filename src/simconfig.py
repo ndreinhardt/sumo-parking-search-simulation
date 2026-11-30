@@ -42,13 +42,13 @@ class SimConfig():
             self.init_occupacity = config["parking_areas"]["initial_occupacity_percentage"]
             self._check_type("parking_areas->initial_occupacity",self.init_occupacity, int)
 
-            self.on_street_capacity= config["parking_areas"]["on_street_capacity_per_100_m"]
-            self._check_type("parking_areas->on_street_capacity_per_100_m",self.on_street_capacity, int)
+            self.max_on_street_parking_duration= config["parking_areas"]["max_on_street_parking_duration_in_min"]
+            self._check_type("parking_areas->max_on_street_parking_duration_in_min",self.max_on_street_parking_duration, int)
 
-            self.on_street_parking_costs = config["parking_areas"]["parking_costs_euro_per_hour"]["on_street"]
+            self.on_street_parking_costs = config["parking_areas"]["parking_costs_euro_per_30min"]["on_street"]
             self._check_type("parking_areas->parking_costs->on_street",self.on_street_parking_costs, float)
 
-            self.off_street_parking_costs = config["parking_areas"]["parking_costs_euro_per_hour"]["off_street"]
+            self.off_street_parking_costs = config["parking_areas"]["parking_costs_euro_per_30min"]["off_street"]
             self._check_type("parking_areas->parking_costs->off_street",self.off_street_parking_costs, float)
 
             # Simulation
@@ -80,6 +80,25 @@ class SimConfig():
 
             self.search_radius = config["parking_search"]["max_search_radius_in_meters"]
             self._check_type("parking_search->max_distance",self.search_radius, int)
+
+            self.petrol_consumption = config["parking_search"]["petrol_consumption_per_hour_in_liters"]
+            self._check_type("parking_search->petrol_consumption_per_hour_in_liters", self.petrol_consumption, (int, float))
+
+            self.petrol_cost = config["parking_search"]["petrol_cost_in_euro_per_liter"]
+            self._check_type("parking_search->petrol_cost_in_euro_per_liter", self.petrol_cost, (int, float))
+
+            self.average_persons_in_vehicles = config["parking_search"]["average_persons_in_vehicles"]
+            self._check_type("parking_search->average_persons_in_vehicles", self.average_persons_in_vehicles, (int, float))
+
+            self.cost_of_a_person = config["parking_search"]["cost_of_a_person_in_euro_per_hour"]
+            self._check_type("parking_search->cost_of_a_person_in_euro_per_hour", self.cost_of_a_person, (int, float))
+
+            self.average_parking_area_distance = config["parking_search"]["average_parking_area_distance_in_km"]
+            self._check_type("parking_search->average_parking_area_distance_in_km", self.average_parking_area_distance, (int, float))
+
+            self.walking_speed = config["parking_search"]["walking_speed_in_meter_per_second"]
+            self._check_type("parking_search->walking_speed_in_meter_per_second", self.walking_speed, (int, float))
+
 
             self.parking_durations = {
                 "0-60": config["parking_search"]["parking_durations_min_range_in_percent"]["0-60"],
@@ -119,6 +138,24 @@ class SimConfig():
             print("SimConfig: Error on loading Parameters")
             print(f"SimCOnfig: Please make sure that key: '{e.args[0]}' is set in the simconfig.json")
             exit(False)
+
+    def get_average_parking_area_distance(self) -> float:
+        return self.average_parking_area_distance
+
+    def get_walking_speed(self) -> float:
+        return self.walking_speed_in_meter_per_second
+    
+    def get_petrol_consumption_per_hour_in_liters(self) -> float:
+        return self.petrol_consumption
+
+    def get_petrol_cost_in_euro_per_liter(self) -> float:
+        return self.petrol_cost
+
+    def get_average_persons_in_vehicles(self) -> float:
+        return self.average_persons_in_vehicles
+
+    def get_cost_of_a_person(self) -> float:
+        return self.cost_of_a_person
 
     def get_forbidden_lanes(self):
         return self.forbidden_lanes
@@ -171,8 +208,8 @@ class SimConfig():
     def get_walking_speed(self) -> float:
         return self.walking_speed
     
-    def get_on_street_capacity(self) -> int:
-        return self.on_street_capacity
+    def get_max_on_street_parking_duration(self) -> int:
+        return self.max_on_street_parking_duration
     
     def get_debug_mode(self) -> bool:
         return self.debug_mode

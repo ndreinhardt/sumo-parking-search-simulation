@@ -16,5 +16,6 @@ class VehicleState(Enum):
 class TimeStamps(Enum):
     START_OF_TRAVEL = 0
     START_OF_CRUISING = 1
-    END_OF_CRUISING = 2
-    PARK_IN_DONE = 3
+    ABORT_CRUISING = 2
+    END_OF_CRUISING = 3
+    PARK_IN_DONE = 4

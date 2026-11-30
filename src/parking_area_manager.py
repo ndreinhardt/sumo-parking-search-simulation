@@ -12,18 +12,34 @@ class ParkingAreaManager():
         self.simconfig = simconfig
         self.parking_areas: list[ParkingArea] = []
 
+    def find_closest_available_parking_garage(self, edge):
+        closest_parking_garage_distance = None
+        closest_parking_area = None
+
+        # find relevant parking garages
+        for parking_area in self. parking_areas:
+            # skip onstreet areas
+            if parking_area.type == ParkingAreaType.ON_STREET:
+                continue
+            # skip full areas
+            if parking_area.get_available() <= 0:
+                continue
+
+            # check distance & update best
+            distance_to_target = helper.get_distance_between_edges(edge1=edge,edge2=parking_area.edge)
+            if closest_parking_area is None or closest_parking_garage_distance > distance_to_target:
+                closest_parking_garage_distance = distance_to_target
+                closest_parking_area = parking_area
+
+        return {"parking_area": closest_parking_area, "distance": closest_parking_garage_distance}
+
+
     def check_edge_for_parking_areas(self, edge) -> list[ParkingArea]:
         available = []
         for area in self.parking_areas:
             if (area.get_edge() == edge) and (area.get_available() >= 1):
                 available.append(area)    
         return available
-
-
-    # TODO: implement a check for parking areas on this edge
-    def check_edge_for_parking_slots(self, edge):
-        return None
-
 
     def generate_random_target_in_altstadt(self,x,y,radius):
         # make radius smaller, so targets are close to the real city center

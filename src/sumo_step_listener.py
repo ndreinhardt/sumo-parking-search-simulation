@@ -88,11 +88,13 @@ class SumoStepListener(traci.StepListener):
                 if (route_index >= len(route)-1) and (vehicle_state != VehicleState.PARKING_MANEUVER):
                     self.vehicle_manager.set_vehicle_state(vid=vid, state=VehicleState.ROUTING)
 
-                # set vehicles to observating when they get inrange           
+                # set vehicles to cruising_to_target when they get inrange           
                 elif (remaining_distance <= vehicle.get_search_radius()) and (vehicle_state == VehicleState.INCOMING):
                     traci.vehicle.setColor(vid, (0,160,255,255)) # blue
                     self.vehicle_manager.set_vehicle_state(vid=vid, state=VehicleState.CRUISING_TO_TARGET)
                     vehicle.add_timestamp(key=TimeStamps.START_OF_CRUISING, value=now)
+                    vehicle.add_timestamp(key=TimeStamps.ABORT_CRUISING, value=self.vehicle_manager.calculate_cruising_abort_timestamp(now=now,
+                                                                target_edge=vehicle.get_target_edge(), duration=vehicle.get_parking_duration()))
     
             # create vehicle objects       
             # TODO: add traci.stop at the end of the target edge
@@ -126,14 +128,8 @@ class SumoStepListener(traci.StepListener):
                     new_vehicle_state = VehicleState.IGNORE
 
                 # add vehicle to python
-                self.vehicle_manager.add_vehicle(vid=vid,state=new_vehicle_state, 
+                self.vehicle_manager.add_vehicle(vid=vid,state=new_vehicle_state, now=now,
                                                     target_edge=vehicle_targe_edge, route=route, target_pos=vehicle_target_pos)
-                new_vehicle = self.vehicle_manager.get_vehicle_by_id(vid=vid)
-                new_vehicle.add_timestamp(key=TimeStamps.START_OF_TRAVEL, value=now)
-
-                # print target dot and search radius of vehicle
-                if self.simconfig.get_debug_mode() and new_vehicle_state != VehicleState.IGNORE:
-                    new_vehicle.add_vehicle_marker()
 
                 continue
 
