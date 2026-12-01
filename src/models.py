@@ -10,8 +10,9 @@ class VehicleState(Enum):
     ROUTING = 2
     CRUISING_TO_TARGET = 3
     CRUISING_FOR_PARKING = 4
-    PARKING_MANEUVER = 5
-    PARKING = 6
+    DRIVE_TO_GARAGE = 5
+    PARKING_MANEUVER = 6
+    PARKING = 7
 
 class TimeStamps(Enum):
     START_OF_TRAVEL = 0

@@ -10,6 +10,7 @@ from simconfig import SimConfig
 import traci
 import json
 from models import TimeStamps
+from parking_area import ParkingAreaType
 
 class DataExporter():
     def __init__(self, simconfig: SimConfig, simconfig_file, vehicle_manager: VehicleManager, parking_area_manager: ParkingAreaManager, simulation_tag):
@@ -45,37 +46,33 @@ class DataExporter():
         shutil.copyfile(self.simconfig_file, target_file)
         print("DataExporter: results directory prepared")
 
-    def finalize_vehicle(self,now,vid,remaining_distance):
+    def get_export_path(self):
+            return(str(self.export_path))
+
+    
+
+    def finalize_vehicle(self, now, vid, remaining_distance, parking_area_type: ParkingAreaType):
+        if any(v["vehicle_id"] == vid for v in self.arrived_vehicles):
+            print("ERR34")
+            return
+
         vehicle = self.vehicle_manager.get_vehicle_by_id(vid=vid)
         vehicle.add_timestamp(key=TimeStamps.END_OF_CRUISING, value=now)
-        if vehicle.validate_timestamps():
-            self.add_arrived_vehicle(
-                vid=vid,
-                cruising_time=vehicle.get_cruising_time(),
-                cruising_time_share=vehicle.get_cruising_time_share(),
-                remaining_distance=remaining_distance,
-                travel_time=vehicle.get_travel_time(),
-                track_length=vehicle.get_total_track_length(),
-                departure_timestamp=vehicle.get_timestamp(key=TimeStamps.START_OF_CRUISING),
-                arrival_timestamp=now,
-            )
+        if not vehicle.validate_timestamps():
+            print("ERR42")
+            return
 
-    def get_export_path(self):
-        return(str(self.export_path))
-
-    def add_arrived_vehicle(self, vid, travel_time, cruising_time, remaining_distance, cruising_time_share, 
-                            track_length, departure_timestamp, arrival_timestamp):
-        if not any(v["vehicle_id"] == vid for v in self.arrived_vehicles):
-            self.arrived_vehicles.append({
-                "vehicle_id": vid,
-                "arrival_timestamp": arrival_timestamp,
-                "departure_timestamp": departure_timestamp,
-                "travel_time": travel_time,
-                "cruising_time": cruising_time,
-                "remaining_distance": remaining_distance,
-                "cruising_time_share": cruising_time_share,
-                "track_length": track_length
-            })
+        self.arrived_vehicles.append({
+            "vehicle_id": vid,
+            "arrival_timestamp": now,
+            "departure_timestamp": vehicle.get_timestamp(key=TimeStamps.START_OF_CRUISING),
+            "travel_time": vehicle.get_travel_time(),
+            "cruising_time": vehicle.get_cruising_time(),
+            "remaining_distance": int(remaining_distance),
+            "cruising_time_share": vehicle.get_cruising_time_share(),
+            "track_length": vehicle.get_total_track_length(),
+            "parking_area_type": parking_area_type.name,
+        })
              
         
     def add_global_metric(self, timestamp):
@@ -113,7 +110,8 @@ class DataExporter():
                 "cruising_time": "Cruising-Time (min)",
                 "track_length": "Track Length (meter)",
                 "remaining_distance": "Remaining-Distance (meters)",
-                "cruising_time_share": "Cruising-Time-Share (%)"
+                "cruising_time_share": "Cruising-Time-Share (%)",
+                "parking_area_type": "Parking-Area",
                 }
 
         csv_fieldnames = list(key_map.values())

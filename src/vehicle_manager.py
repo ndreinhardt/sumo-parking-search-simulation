@@ -4,14 +4,14 @@ from vehicle import Vehicle
 import traci
 import math
 import random
-import helper
-import sumolib
+from sumo_helper import SumoHelper
 from sumolib.net import Net
 from parking_area_manager import ParkingAreaManager
 
 class VehicleManager():
-    def __init__(self, simconfig, net: Net, parking_area_manager: ParkingAreaManager):
+    def __init__(self, simconfig, net: Net, parking_area_manager: ParkingAreaManager, sumo_helper:SumoHelper):
         self.simconfig: SimConfig = simconfig
+        self.sumo_helper = sumo_helper
         self.vehicle_list: list[Vehicle] = []
         self.vehicles_added_in_current_interval = 0
         self.net = net
@@ -37,7 +37,7 @@ class VehicleManager():
 
         # walking costs
         closest_parking_garage_pid = self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)["parking_area"].get_name()
-        closest_parking_garage = round(self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)["distance"] / 1000,3)
+        closest_parking_garage = self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)["distance"]
         walking_costs = round(2 * (closest_parking_garage - self.simconfig.get_average_parking_area_distance()) / self.simconfig.get_walking_speed(),2)
 
         # petrol costs
@@ -50,46 +50,40 @@ class VehicleManager():
         # total costs
         time_worth_cruising = round((cost_savings + persons_in_car * cost_of_person * walking_costs) / (petrol_costs_per_hour + persons_in_car * cost_of_person) * 60,1)
         abort_timestamp = now + time_worth_cruising * 60
-
-        print(f"target_edge {target_edge} next garage in {closest_parking_garage} m ({closest_parking_garage_pid}) time worth cruising = {time_worth_cruising}")
         
         return round(abort_timestamp,1)
 
 
-    def add_vehicle(self, vid, target_edge, state, route, target_pos, now):
+    def add_vehicle(self, vid, target_edge, state:VehicleState, route, target_pos, now):
         if any(v.get_vehicle_id() == vid for v in self.vehicle_list):
             return(False)
 
         parking_duration = self.generate_parking_duration()
-
+        
         new_vehicle = Vehicle(
             vid=vid,
-            distance_expectation=self.simconfig.get_distance_expectation(),
-            search_radius=self.simconfig.get_search_radius(),
-            price_expectation=self.simconfig.get_price_expectation(),
             state=state,
             target_edge=target_edge,
-            observation_window_size=self.simconfig.get_observation_window_size(),
             parking_duration=parking_duration,
-            target_pos=target_pos
+            target_pos=target_pos,
+            sumo_helper=self.sumo_helper
         )
         new_vehicle.set_route(route=route)
         new_vehicle.add_timestamp(key=TimeStamps.START_OF_TRAVEL, value=now)
+
+        if state != VehicleState.IGNORE:
+            closest_garage = self.parking_area_manager.find_closest_available_parking_garage(edge=target_edge)
+            closest_garage_costs = self.parking_area_manager.calculate_overall_costs_for_parking_area(parking_area=closest_garage["parking_area"],
+                                                                                    duration=parking_duration,
+                                                                                    distance=closest_garage["distance"])
+            new_vehicle.set_closest_garage(closest_garage_costs=closest_garage_costs,closest_garage=closest_garage["parking_area"],closest_garage_distance=closest_garage["distance"])
+            traci.vehicle.setParameter(objectID=vid,key="garage_total_cost",value=closest_garage_costs)
         
         self.vehicle_list.append(new_vehicle)
         self.vehicles_added_in_current_interval +=1
         return(True)
 
 
-
-# local_option = {"edge": available_edge,
-#     "lane": available_lane,
-#     "angle_to_new_edge": round(angle_to_new_edge / 45) * 45,
-#     "angle_to_target": round(angle_to_target / 45) * 45,
-#     "direction_of_new_edge": helper.angle_to_direction(angle_to_new_edge),
-#     "direction_of_target": helper.angle_to_direction(angle_to_target),
-#     "repeatings": edge_repeatings,
-#     "seed": random.randint(1, 100)}
 
     def find_best_local_option(self, local_options):
         turn_penalties = {"F": 0, "R": 0.25, "L": 0.75, "B": 1}
@@ -147,7 +141,7 @@ class VehicleManager():
             junction_pos = self.net.getEdge(used_edge).getToNode().getCoord()
 
             # calculate the direction of the target from the next junction
-            target_vektor = helper.get_vektor_of_two_points(junction_pos, vehicle_target_pos)
+            target_vektor = self.sumo_helper.get_vektor_of_two_points(junction_pos, vehicle_target_pos)
 
             # check amount of lanes on current edge which are usable (to find all connections from all lanes later)
             lane_count = self.net.getEdge(used_edge).getLaneNumber()
@@ -169,9 +163,7 @@ class VehicleManager():
 
                 # check connected edges
                 for next_lane in outgoing_lanes:
-                    #print(f"vid {vid} lane {lane_name} has follower lane {next_lane}")
                     if next_lane not in forbidden_lanes:
-                        #print(f"-> vid {vid} allowed to take lane {next_lane}")
                         lane_links.append(next_lane)
 
             # now find all allowed options from the lane links, which are available
@@ -180,44 +172,34 @@ class VehicleManager():
                 available_lane = available_links
 
                 # check if vehicle is allowed
-                #if "passenger" not in traci.lane.getAllowed(laneID=available_lane):
                 if not self.net.getLane(available_lane).allows("passenger"):
                     continue
 
                 # get edge    
-                #available_edge = traci.lane.getEdgeID(laneID=available_lane)
                 available_edge = self.net.getLane(available_lane).getEdge().getID()
 
                 # exclude roads verbieten
                 allowed_road_types = self.simconfig.get_allowed_road_types()
                 edge_types = self.net.getEdge(available_edge).getType().split("|")
-                if not helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=edge_types):
+                if not self.sumo_helper.check_if_edge_is_car_friendly(allowed_road_types=allowed_road_types, edge_types=edge_types):
                     continue
 
                 # calculate vector of edge
-                current_edge_vektor = helper.get_edge_vektor(used_edge)
-                new_edge_vektor = helper.get_edge_vektor(available_edge)
-                angle_to_new_edge = helper.calc_crossproduct(current_edge_vektor, new_edge_vektor)
-                #print(f"angle to new edge {angle_to_new_edge}")
-                angle_to_target = helper.calc_crossproduct(current_edge_vektor, target_vektor)
-                #print(f"angle to target {angle_to_target}")
-
+                current_edge_vektor = self.sumo_helper.get_edge_vektor(used_edge)
+                new_edge_vektor = self.sumo_helper.get_edge_vektor(available_edge)
+                angle_to_new_edge = self.sumo_helper.calc_crossproduct(current_edge_vektor, new_edge_vektor)
+                angle_to_target = self.sumo_helper.calc_crossproduct(current_edge_vektor, target_vektor)
                 edge_repeatings = vehicle.get_edge_repeatings(available_edge)
 
                 local_option = {"edge": available_edge,
                                 "lane": available_lane,
                                 "angle_to_new_edge": round(angle_to_new_edge / 45) * 45,
                                 "angle_to_target": round(angle_to_target / 45) * 45,
-                                "direction_of_new_edge": helper.angle_to_direction(angle_to_new_edge),
-                                "direction_of_target": helper.angle_to_direction(angle_to_target),
+                                "direction_of_new_edge": self.sumo_helper.angle_to_direction(angle_to_new_edge),
+                                "direction_of_target": self.sumo_helper.angle_to_direction(angle_to_target),
                                 "repeatings": edge_repeatings,
                                 "seed": random.randint(1, 100)}
                 local_options.append(local_option)
-            
-            #distance_to_target = traci.simulation.getDistance2D(x1=vehicle_target_pos[0], y1=vehicle_target_pos[1],
-            #                                                    x2=junction_pos[0], y2=junction_pos[1], isDriving=False)
-
-            distance_to_target = math.dist(vehicle_target_pos, junction_pos)
             
             if len(local_options) == 0:
                 print(f"no cruising options for vid {vid}")
@@ -227,15 +209,14 @@ class VehicleManager():
             best_option = self.find_best_local_option(local_options=local_options)
 
             # append new edge
-            new_edge = best_option["edge"]
-            new_lane = best_option["lane"]
+            new_edge = best_option["edge"]  # pyright: ignore
+            new_lane = best_option["lane"]  # pyright: ignore
             new_route.append((new_edge, new_lane))
             vehicle.add_visited_edge(new_edge)
             edges_planed += 1
             used_edge = new_edge
 
             # prevent short last edge
-            #edge_length = traci.lane.getLength(new_route[-1][0] + "_" + new_route[-1][1][-1])
             edge_length = self.net.getLane(new_route[-1][0] + "_" + new_route[-1][1][-1]).getLength()
             if (len(new_route) >= routing_recursion_depth) and (edge_length < 20):
                 routing_recursion_depth +=1
@@ -259,7 +240,7 @@ class VehicleManager():
                 traci.vehicle.replaceStop(nextStopIndex=0, edgeID=new_route[-1][0], duration=7, vehID=vid, laneIndex=new_route[-1][1][-1], pos=int(edge_length*0.9))
             else:
                 traci.vehicle.setStop(edgeID=new_route[-1][0], duration=0, vehID=vid, laneIndex=new_route[-1][1][-1], pos=int(edge_length*0.9))
-        except traci.exceptions.TraCIException as e:
+        except traci.exceptions.TraCIException as e:# pyright: ignore
             pass
             
         # reapply route to prevent rerouting by stops
@@ -271,21 +252,20 @@ class VehicleManager():
         edge_length = traci.lane.getLength(laneID=current_lane)
         duration = self.simconfig.get_park_in_delay_in_seconds() + 1
         min_edge_position = 30
-        #TODO: needs testing 
         while True:    
-            if edge_length < min_edge_position:
-                parking_position = int(edge_length)
+            if edge_length < min_edge_position:             # pyright: ignore
+                parking_position = int(edge_length)         # pyright: ignore
             else:
-                parking_position = int(edge_length * (random.randint(min_edge_position, 100) / 100))
-            traci.vehicle.setRoute(vehID=vid, edgeList=[(current_edge)])
+                parking_position = int(edge_length * (random.randint(min_edge_position, 100) / 100))    # pyright: ignore
+            traci.vehicle.setRoute(vehID=vid, edgeList=[(current_edge)])    
             try:
                 traci.vehicle.setStop(edgeID=current_edge,duration=duration,vehID=vid, laneIndex=current_lane[-1],pos=parking_position)
                 break
-            except traci.exceptions.TraCIException:
+            except traci.exceptions.TraCIException: # pyright: ignore
                 print(f"parking stop to close to break, no maneuver for {vid}")
                 break
     
-    def get_vehicle_by_id(self, vid) -> Vehicle:
+    def get_vehicle_by_id(self, vid) -> Vehicle | None:
         vehicle = next(
                     (v for v in self.vehicle_list if v.get_vehicle_id() == vid),
                     None)
@@ -296,7 +276,7 @@ class VehicleManager():
     
     def set_vehicle_state(self, vid, state):
         vehicle = self.get_vehicle_by_id(vid)
-        vehicle.set_state(state)
+        vehicle.set_state(state) # pyright: ignore
 
 
     def get_cruising_traffic_share(self):
@@ -306,7 +286,7 @@ class VehicleManager():
         if all_vehicles == 0:
             cruising_traffic_share = 0
         else:
-            cruising_traffic_share = int(cruising_traffic / all_vehicles * 100)
+            cruising_traffic_share = int(cruising_traffic / all_vehicles * 100) # pyright: ignore
         
         return(cruising_traffic_share)
     

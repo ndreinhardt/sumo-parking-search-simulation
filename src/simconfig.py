@@ -72,15 +72,6 @@ class SimConfig():
             self.park_in_delay_in_seconds = config["parking_search"]["park_in_delay_in_seconds"]
             self._check_type("parking_search->park_in_delay_in_seconds",self.park_in_delay_in_seconds, int)
 
-            self.cost_distribution_distance_weigth = config["parking_search"]["cost_distribution"]["distance"]
-            self._check_type("parking_search->coast_distribution->distance",self.cost_distribution_distance_weigth, float)
-
-            self.cost_distribution_price_weigth = config["parking_search"]["cost_distribution"]["price"]
-            self._check_type("parking_search->coast_distribution->price",self.cost_distribution_price_weigth, float)
-
-            self.search_radius = config["parking_search"]["max_search_radius_in_meters"]
-            self._check_type("parking_search->max_distance",self.search_radius, int)
-
             self.petrol_consumption = config["parking_search"]["petrol_consumption_per_hour_in_liters"]
             self._check_type("parking_search->petrol_consumption_per_hour_in_liters", self.petrol_consumption, (int, float))
 
@@ -114,23 +105,14 @@ class SimConfig():
             self.routing_lookahead_depth = config["parking_search"]["routing_lookahead_depth"]
             self._check_type("parking_search->routing_lookahead_depth",self.routing_lookahead_depth, int)
 
-            self.observation_window_size = config["parking_search"]["observation_window_size"]
-            self._check_type("parking_search->observation_window_size",self.observation_window_size, int)
+            self.city_center_pos_x = config["parking_search"]["city_center"]["pos_x_in_km"]
+            self._check_type("parking_search->city_center->pos_x_in_km",self.city_center_pos_x, float)   
 
-            self.price_expectation = config["parking_search"]["expectation"]["price_in_euro_per_hour"]
-            self._check_type("parking_search->expectation->price",self.price_expectation, float)
+            self.city_center_pos_y = config["parking_search"]["city_center"]["pos_y_in_km"]
+            self._check_type("parking_search->city_center->pos_y_in_km",self.city_center_pos_y, float)   
 
-            self.distance_expectation = config["parking_search"]["expectation"]["distance_in_meters"]
-            self._check_type("parking_search->expectation->distance",self.distance_expectation, int)   
-
-            self.city_center_pos_x = config["parking_search"]["city_center"]["pos_x_in_meters"]
-            self._check_type("parking_search->city_center->pos_x_in_meters",self.city_center_pos_x, int)   
-
-            self.city_center_pos_y = config["parking_search"]["city_center"]["pos_y_in_meters"]
-            self._check_type("parking_search->city_center->pos_y_in_meters",self.city_center_pos_y, int)   
-
-            self.city_center_radius = config["parking_search"]["city_center"]["radius_in_meters"]
-            self._check_type("parking_search->city_center->radius_in_meters",self.city_center_radius, int)   
+            self.city_center_radius = config["parking_search"]["city_center"]["radius_in_km"]
+            self._check_type("parking_search->city_center->radius_in_km",self.city_center_radius, float)   
 
 
             print(f"SimConfig: Parameters loaded")
@@ -190,20 +172,8 @@ class SimConfig():
     def get_off_street_parking_costs(self) -> float:
         return self.off_street_parking_costs
 
-    def get_cost_distribution_price_weigth(self) -> float:
-        return self.cost_distribution_price_weigth
-
-    def get_cost_distribution_distance_weigth(self) -> float:
-        return self.cost_distribution_distance_weigth
-
-    def get_search_radius(self) -> int:
-        return self.search_radius
-
-    def get_price_expectation(self) -> float:
-        return self.price_expectation
-
-    def get_distance_expectation(self) -> int:
-        return self.distance_expectation
+    def get_city_center_radius(self):
+        return self.city_center_radius
 
     def get_walking_speed(self) -> float:
         return self.walking_speed

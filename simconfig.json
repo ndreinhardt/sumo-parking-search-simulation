@@ -1,7 +1,7 @@
 {
   "parking_areas": {
     "parking_area_file_path" : "parking_areas.json",
-    "initial_occupacity_percentage": 0,
+    "initial_occupacity_percentage": 98,
     "parking_costs_euro_per_30min": {
         "on_street": 1.0,
         "off_street": 1.3
@@ -13,13 +13,11 @@
     "end": 50400,
     "name": "testing",
     "description": "Basissimulation",
-    "exporter_update_interval_in_seconds": 100
+    "exporter_update_interval_in_seconds": 10
   },
   "parking_search": {
     "routing_lookahead_depth": 1,
     "park_in_delay_in_seconds": 7,
-    "observation_window_size": 20,
-    "max_search_radius_in_meters": 1000,
     "parking_durations_min_range_in_percent": {
       "0-60": 9,
       "60-120": 44,
@@ -27,23 +25,15 @@
       "240-480": 5
     },
     "city_center": {
-      "pos_x_in_meters": 5710,
-      "pos_y_in_meters": 4500,
-      "radius_in_meters": 700
-    },
-    "cost_distribution":{
-        "price": 0.5,
-        "distance": 0.5
-    },
-    "expectation": {
-        "price_in_euro_per_hour": 2.0,
-        "distance_in_meters": 500
+      "pos_x_in_km": 5.710,
+      "pos_y_in_km": 4.500,
+      "radius_in_km": 0.7
     },
     "petrol_consumption_per_hour_in_liters": 2,
     "petrol_cost_in_euro_per_liter": 2,
     "average_persons_in_vehicles": 1.5,
     "cost_of_a_person_in_euro_per_hour": 18,
-    "average_parking_area_distance_in_km": 0.1,
+    "average_parking_area_distance_in_km": 0.2,
     "walking_speed_in_meter_per_second": 5
   }
 }

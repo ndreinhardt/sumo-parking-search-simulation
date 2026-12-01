@@ -1,18 +1,19 @@
 from models import ParkingAreaType
 import traci
 import os
-import helper
+from sumo_helper import SumoHelper
 
 class ParkingArea():
-    def __init__(self, type, costs, capacity, edge, pid, initial_occupacity, name = None):
+    def __init__(self, type, costs, capacity, edge, pid, initial_occupacity, sumo_helper:SumoHelper, name = None):
         self.type = type
         self.costs = costs
         self.capacity = capacity
         self.edge = edge
         self.area_id = pid
+        self.sumo_helper = sumo_helper
         self.occupacity = round(capacity * initial_occupacity / 100)
         self.release_timestamps = []     
-        self.target_position = helper.get_middle_of_edge_position(edge=edge)
+        self.target_position = self.sumo_helper.get_middle_of_edge_position(edge=edge)
         self.name = name
 
     def get_name(self):
@@ -34,10 +35,7 @@ class ParkingArea():
         return self.edge
     
     def get_area_id(self):
-        return self.area_id
-
-    def get_vehicle_list(self):
-        return self.vehicle_list    
+        return self.area_id 
     
     def get_available(self) -> int:
         return(int(self.get_capacity() - self.get_occupacity()))
@@ -66,13 +64,16 @@ class ParkingArea():
             imgFile=os.path.abspath("./src/img/on_street_0.png")
             size = 10
             layer = 10
+        else:
+            print("Error adding POI")
+            return False
 
         x_offset = 0
         if self.edge[0] == "-":
             x_offset = 10
 
         poi_id = "pid" + str(self.area_id)
-        traci.poi.add(color=(100,255,255,255), x=self.target_position[0]+x_offset, y=self.target_position[1], poiID=poi_id, 
+        traci.poi.add(color=(100,255,255,255), x=int(self.target_position[0]*1000)+x_offset, y=int(self.target_position[1]*1000), poiID=poi_id, 
                       poiType="parking", width=size, height=size, layer=layer, imgFile=imgFile)
         self.update_poi_image()
 
@@ -85,6 +86,9 @@ class ParkingArea():
             img_prefix = "off_street_"
         elif self.type == ParkingAreaType.ON_STREET:
             img_prefix = "on_street_"
+        else:
+            print("Error adding POI")
+            return False
 
         if amount > 50:
             imgFile = os.path.abspath(f"./src/img/{img_prefix}50_plus.png")
@@ -101,7 +105,8 @@ class ParkingArea():
 
         traci.poi.setImageFile(imageFile=imgFile, poiID=poi_id)
 
-        traci.poi.setParameter(objectID=poi_id,key="slots_used",value=self.occupacity)
+        traci.poi.setParameter(objectID=poi_id,key="slots_capacity",value=self.capacity)
+        traci.poi.setParameter(objectID=poi_id,key="slots_available",value=self.get_available())
         traci.poi.setParameter(objectID=poi_id,key="name",value=self.name)
         traci.poi.setParameter(objectID=poi_id,key="edge",value=self.edge)
         

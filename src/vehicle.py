@@ -1,45 +1,19 @@
 from models import VehicleState, TimeStamps
 import traci
-import helper
+from sumo_helper import SumoHelper
 import random
-
-
-# TODO: remove visited edges, go only for observed edges
-class ObservedEdge():
-    def __init__(self, edge, available):
-        self.edge = edge
-        self.available = available
-        self.length = traci.lane.getLength(laneID=edge + "_0")
-
-    def get_edge(self):
-        return self.edge
-
-    def get_available(self):
-        return self.available
-
-    def set_edge(self, edge):
-        self.edge = edge
-
-    def set_available(self, available):
-        self.available = available
-
-    def get_length(self):
-        return(round(self.length))
+from parking_area import ParkingArea
 
     
 class Vehicle():
-    def __init__(self, state, vid, target_edge, search_radius, price_expectation, 
-                 distance_expectation, observation_window_size, parking_duration, target_pos):
+    def __init__(self, state, vid, target_edge, parking_duration, target_pos, sumo_helper:SumoHelper):
         self.state = state
         self.vehicle_id = vid
-        self.search_radius = search_radius
-        self.price_observations = [price_expectation]
-        self.distance_observations = [distance_expectation]
+        self.sumo_helper = sumo_helper
         self.target_edge = target_edge
         self.observed_edges = []
         self.visited_edges = []
         self.recent_edge = None
-        self.observation_window_size = observation_window_size
         self.target_position = target_pos
         self.timestamps = {TimeStamps.START_OF_TRAVEL: None,
                   TimeStamps.START_OF_CRUISING: None,
@@ -48,10 +22,16 @@ class Vehicle():
                   TimeStamps.ABORT_CRUISING: None}
         self.parking_duration = parking_duration
         self.route = None
+        self.wanted_parking_garage: ParkingArea | None = None
+        
+        traci.vehicle.setParameter(objectID=vid,key="parking_duration",value=parking_duration)
+        traci.vehicle.setParameter(objectID=vid,key="target_edge",value=target_edge)
 
-        traci.vehicle.setParameter(self.vehicle_id,"parking_duration",self.parking_duration)
-        traci.vehicle.setParameter(self.vehicle_id,"target_edge",self.target_edge)
-
+    def set_closest_garage(self, closest_garage_costs, closest_garage, closest_garage_distance):
+        self.closest_garage = closest_garage
+        self.closest_garage_distance = closest_garage_distance
+        self.closest_garage_costs = closest_garage_costs
+        
     def update_sumo_parameters(self, now):
         search_time = round((now - self.get_timestamp(key=TimeStamps.START_OF_CRUISING)) / 60,1)
         traci.vehicle.setParameter(self.vehicle_id,"search_time",search_time)
@@ -59,23 +39,29 @@ class Vehicle():
     def set_route(self, route):
         self.route = route
 
+    def set_wanted_parking_garage(self, parking_garage:ParkingArea):
+        self.wanted_parking_garage = parking_garage
+
+    def get_wanted_parking_garage(self) -> ParkingArea:
+           return self.wanted_parking_garage
+
     def get_route(self):
         return self.route
+
+    def get_closest_garage(self):
+        return self.closest_garage
+
+    def get_closest_garage_costs(self):
+        return self.closest_garage_costs
+
+    def get_closest_garage_distance(self):
+        return self.closest_garage_distance
 
     def get_state(self):
         return self.state
 
     def get_vehicle_id(self):
         return self.vehicle_id
-
-    def get_search_radius(self):
-        return self.search_radius
-
-    def get_price_observations(self):
-        return self.price_observations
-
-    def get_distance_observations(self):
-        return self.distance_observations
     
     def get_target_edge(self):
         return self.target_edge
@@ -85,9 +71,6 @@ class Vehicle():
     
     def get_visited_edges(self):
         return self.visited_edges
-    
-    def get_target_edge_visited(self):
-        return self.target_edge_visited
 
     def get_parking_duration(self):
         return self.parking_duration
@@ -98,38 +81,35 @@ class Vehicle():
     def get_timestamp(self, key):
         return self.timestamps[key]
     
-    def get_distance_average(self):
-        return(round(sum(self.distance_observations) / len(self.distance_observations)))
-    
-    def get_price_average(self):
-        return(round(sum(self.price_observations) / len(self.price_observations), 2))
-    
-    def validate_timestamps(self):
+    def validate_timestamps(self) -> bool:
         if self.timestamps[TimeStamps.START_OF_CRUISING] == None:
+            print(f"{self.get_vehicle_id()}-ERR-SOC-not-set")
             return False
         if self.timestamps[TimeStamps.START_OF_TRAVEL] == None:
+            print(f"{self.get_vehicle_id()}-ERR-SOT-not-set")
             return False
         if self.timestamps[TimeStamps.END_OF_CRUISING] == None:
+            print(f"{self.get_vehicle_id()}-ERR-EOC-not-set")
             return False
         return True
     
-    def get_cruising_time(self):
+    def get_cruising_time(self) -> float:
         if self.validate_timestamps():
-            delta = (self.timestamps[TimeStamps.END_OF_CRUISING] - self.timestamps[TimeStamps.START_OF_CRUISING])
+            delta = (self.timestamps[TimeStamps.END_OF_CRUISING] - self.timestamps[TimeStamps.START_OF_CRUISING]) # pyright: ignore
             cruising_time = round((delta // 60) + ((delta % 60) / 60),2)
             return cruising_time
         else:
             return(False)
     
-    def get_travel_time(self):
+    def get_travel_time(self) -> float:
         if self.validate_timestamps():
-            delta = (self.timestamps[TimeStamps.START_OF_CRUISING] - self.timestamps[TimeStamps.START_OF_TRAVEL])
+            delta = (self.timestamps[TimeStamps.START_OF_CRUISING] - self.timestamps[TimeStamps.START_OF_TRAVEL]) # pyright: ignore
             travel_time = round((delta // 60) + ((delta % 60) / 60),2)
             return travel_time
         else:
             return(False)
     
-    def get_cruising_time_share(self):
+    def get_cruising_time_share(self) -> float:
         full_time = self.get_cruising_time() + self.get_travel_time()
         # vehicle spawns inrange, and accepts parking area immediately
         if full_time == 0:
@@ -140,56 +120,28 @@ class Vehicle():
     def get_edge_repeatings(self, edge):
         return(self.visited_edges.count(edge))
     
-    def get_observation_length(self):
-        length_sum = sum(e.get_length() for e in self.observed_edges)
-        return(length_sum)
-    
-    def get_observation_count(self):
-        n = sum(p.get_available() for p in self.observed_edges)
-        return(n)
-    
     def get_distance_to_target_edge(self, edge):
-        return(helper.get_distance_between_edges(edge1=edge,edge2=self.target_edge))
+        return(self.sumo_helper.get_distance_between_edges(edge1=edge,edge2=self.target_edge))
     
     def get_total_track_length(self):
         total_track_length = 0
         for edge in self.visited_edges:
-            edge_length = round(traci.lane.getLength(laneID=edge + "_0"))
+            edge_length = round(traci.lane.getLength(laneID=edge + "_0")) # pyright: ignore
             total_track_length += edge_length
         return(total_track_length)
 
     def get_park_in_done_timestamp(self):
         return self.timestamps[TimeStamps.PARK_IN_DONE]
-    
 
     def set_park_in_done_timestamp(self, timestamp):
         self.timestamps[TimeStamps.PARK_IN_DONE] = timestamp
 
     def set_state(self, state: VehicleState):
         self.state = state
+        traci.vehicle.setParameter(objectID=self.get_vehicle_id(),key="vehicle_state",value=self.get_state())
 
     def set_vehicle_id(self, vid):
         self.vehicle_id = vid
-
-    def set_max_distance(self, max_distance):
-        self.max_distance = max_distance
-
-    def set_price_observations(self, price_observations: list):
-        self.price_observations = price_observations
-
-    def set_distance_observations(self, distance_observations: list):
-        self.distance_observations = distance_observations
-
-
-    def add_observations(self, distances: list[int], prices: list[int]):
-        self.price_observations += prices
-        self.distance_observations += distances
-
-    def add_observed_edge(self, edge: ObservedEdge):
-        if len(self.observed_edges) > self.observation_window_size:
-            self.observed_edges.pop(0)
-        
-        self.observed_edges.append(edge)
 
     def add_visited_edge(self, edge: str):
         self.visited_edges.append(edge)
@@ -215,8 +167,7 @@ class Vehicle():
         traci.poi.add(color=(0,160,255,255), x=self.target_position[0], y=self.target_position[1], poiID=self.vehicle_id + str(seed), 
                         poiType="marker", width=size, height=size, layer=10)
 
-
-
-
-
-# TODO: fix try catch timestampts
+    def check_if_timestamp_exists(self,timestamp):
+        if self.timestamps[timestamp] == None:
+            return False
+        return True

@@ -10,7 +10,7 @@ from sumo_step_listener import SumoStepListener
 from parking_area_manager import ParkingAreaManager
 import random
 import sumolib
-import helper
+from sumo_helper import SumoHelper
 
 
 if __name__ == "__main__":
@@ -23,6 +23,7 @@ if __name__ == "__main__":
     parser.add_argument("--debug-vehicle", help="choose vehicle to show debug messages", default=None)
     parser.add_argument("--seed", help="choose vehicle to show debug messages", default=None)
     parser.add_argument("--tag", help="give the simulation a tag", default=None)
+    parser.add_argument("--export-altstadt-edges", help="Export Altstadt edges", default=False)
     args = parser.parse_args()
 
     if args.sumo_mode == "gui":
@@ -44,9 +45,12 @@ if __name__ == "__main__":
     simconfig.load_altstadt_edges()
     simconfig.load_parking_areas()
 
+    # create helper class
+    sumo_helper = SumoHelper(net=net)
+
     # create vehicle_manager
-    parking_area_manager = ParkingAreaManager(simconfig=simconfig)
-    vehicle_manager = VehicleManager(simconfig=simconfig, net=net, parking_area_manager=parking_area_manager)
+    parking_area_manager = ParkingAreaManager(simconfig=simconfig, sumo_helper=sumo_helper)
+    vehicle_manager = VehicleManager(simconfig=simconfig, net=net, parking_area_manager=parking_area_manager, sumo_helper=sumo_helper)
     
 
     # create exporter
@@ -73,16 +77,17 @@ if __name__ == "__main__":
     traci.start(sumo_cmd)
     traci.addStepListener(SumoStepListener(simconfig=simconfig, vehicle_manager=vehicle_manager, 
                                            parking_area_manager=parking_area_manager, exporter=exporter,
-                                           debug_vehicle=args.debug_vehicle,net=net))
+                                           debug_vehicle=args.debug_vehicle,net=net, sumo_helper=sumo_helper))
 
 
     # dev
-    #helper.find_and_save_altstadt_edges(net=net, city_center=simconfig.get_city_center())
+    if args.export_altstadt_edges:
+        sumo_helper.find_and_save_altstadt_edges(city_center=simconfig.get_city_center())
 
     # init parking areas
     parking_area_manager.init_parking_areas()
 
-    while traci.simulation.getTime() < simconfig.get_sim_end():
+    while traci.simulation.getTime() < simconfig.get_sim_end(): # pyright: ignore
         traci.simulationStep()
 
     # end simulation
