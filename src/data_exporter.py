@@ -127,12 +127,13 @@ class DataExporter():
         ]
 
         # Mittelwert-Zeilen
-        mean_keys = ["cruising_time", "track_length", "remaining_distance"]
+        mean_keys = ["cruising_time", "track_length", "remaining_distance","parking_duration"]
 
         def mean_row(label, entries):
             row = {key_map["vehicle_id"]: label}
             for key in mean_keys:
                 row[key_map[key]] = round(sum(e[key] for e in entries) / len(entries), 2)
+            row[key_map["parking_area_type"]] = len(entries)
             return row
 
         groups = [
