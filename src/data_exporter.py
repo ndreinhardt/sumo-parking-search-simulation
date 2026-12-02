@@ -68,7 +68,7 @@ class DataExporter():
             "departure_timestamp": vehicle.get_timestamp(key=TimeStamps.START_OF_CRUISING),
             "travel_time": vehicle.get_travel_time(),
             "cruising_time": vehicle.get_cruising_time(),
-            "remaining_distance": int(remaining_distance),
+            "remaining_distance": int(remaining_distance*1000),
             "cruising_time_share": vehicle.get_cruising_time_share(),
             "track_length": vehicle.get_total_track_length(),
             "parking_area_type": parking_area_type.name,
@@ -122,9 +122,26 @@ class DataExporter():
             for entry in data
         ]
 
+        # Mittelwert-Zeilen
+        mean_keys = ["cruising_time", "track_length", "remaining_distance"]
+
+        def mean_row(label, entries):
+            row = {key_map["vehicle_id"]: label}
+            for key in mean_keys:
+                row[key_map[key]] = round(sum(e[key] for e in entries) / len(entries), 2)
+            return row
+
+        groups = [
+            ("Mittelwert", data),
+            ("Mittelwert On-Street", [e for e in data if e["parking_area_type"] == ParkingAreaType.ON_STREET.name]),
+            ("Mittelwert Off-Street", [e for e in data if e["parking_area_type"] == ParkingAreaType.OFF_STREET.name]),
+        ]
+        summary_rows = [mean_row(label, entries) for label, entries in groups if entries]
+
         with open(path, "w", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=csv_fieldnames)
             writer.writeheader()
+            writer.writerows(summary_rows)
             writer.writerows(formatted_data)
 
 
