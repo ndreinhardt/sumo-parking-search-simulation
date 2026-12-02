@@ -85,21 +85,8 @@ class SumoHelper():
 
 
     def get_middle_of_edge_position(self, edge):
-        from_junction = traci.edge.getFromJunction(edgeID=edge)
-        to_junction = traci.edge.getToJunction(edgeID=edge)
-
-        from_pos = traci.junction.getPosition(junctionID=from_junction)
-        to_pos = traci.junction.getPosition(junctionID=to_junction)
-
-        
-        #net = sumolib.net.readNet("./InTUM/simulation/ingolstadt_24h.net.xml.gz")
-
-        #print(f"vorher {from_pos} to {to_pos}")
-
-        #to_pos = net.getEdge(edge).getToNode().getCoord()
-        #from_pos = net.getEdge(edge).getFromNode().getCoord()
-
-        #print(f"nachher {from_pos} to {to_pos}")
+        to_pos = self.net.getEdge(edge).getToNode().getCoord()
+        from_pos = self.net.getEdge(edge).getFromNode().getCoord()
 
         position  = (
                     round((((to_pos[0] - from_pos[0]) / 2) + from_pos[0])/1000,3),
