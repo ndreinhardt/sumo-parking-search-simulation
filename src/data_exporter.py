@@ -82,12 +82,15 @@ class DataExporter():
         cruising_traffic_share = self.vehicle_manager.get_cruising_traffic_share()
         vehicle_count = traci.vehicle.getIDCount()
         vehicles_added = self.vehicle_manager.get_vehicles_added()
+        print(f"now {timestamp} and simstart {self.simconfig.get_sim_start()}")
         basic_data = {"timestamp": timestamp, 
                 "local_time": local_time, 
                 "cruising_traffic_share": cruising_traffic_share, 
                 "vehicles_added": vehicles_added,
                 "total_vehicle_count": vehicle_count,
-                "arrived_vehicles": len(self.arrived_vehicles)}
+                "arrived_vehicles": len(self.arrived_vehicles),
+                "simulated_time": f"{round((timestamp - self.simconfig.get_sim_start()) / 60,1)} min"
+                }
         
         parking_area_data = self.parking_area_manger.get_overall_parking_area_occupacity()
 
