@@ -51,7 +51,7 @@ class DataExporter():
 
     
 
-    def finalize_vehicle(self, now, vid, remaining_distance, parking_area_type: ParkingAreaType):
+    def finalize_vehicle(self, now, vid, remaining_distance, parking_area_overall_costs, parking_area_type: ParkingAreaType, duration):
         if any(v["vehicle_id"] == vid for v in self.arrived_vehicles):
             print("ERR34")
             return
@@ -72,6 +72,8 @@ class DataExporter():
             "cruising_time_share": vehicle.get_cruising_time_share(),
             "track_length": vehicle.get_total_track_length(),
             "parking_area_type": parking_area_type.name,
+            "parking_area_overall_costs": parking_area_overall_costs,
+            "parking_duration": duration
         })
              
         
@@ -110,8 +112,10 @@ class DataExporter():
                 "cruising_time": "Cruising-Time (min)",
                 "track_length": "Track Length (meter)",
                 "remaining_distance": "Remaining-Distance (meters)",
+                "parking_area_overall_costs": "Area Costs",
+                "parking_duration": "Parking Duration",
                 "cruising_time_share": "Cruising-Time-Share (%)",
-                "parking_area_type": "Parking-Area",
+                "parking_area_type": "Parking-Area"
                 }
 
         csv_fieldnames = list(key_map.values())

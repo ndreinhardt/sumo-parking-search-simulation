@@ -131,8 +131,11 @@ class SumoStepListener(traci.StepListener):
                     self.remove_vehicle_from_sumo(vid=vid)
                     
                 release_timestamp =  park_in_timestamp + vehicle.get_parking_duration() * 60
+                overall_costs_of_parking_area = self.parking_area_manager.calculate_overall_costs_for_parking_area(parking_area=area, distance=remaining_distance,duration=vehicle.get_parking_duration())
                 self.parking_area_manager.park_vehicle(area_id=area.get_area_id(), release_timestamp=release_timestamp)
-                self.exporter.finalize_vehicle(vid=vid,now=park_in_timestamp,remaining_distance=remaining_distance,parking_area_type=area.get_type())
+                self.exporter.finalize_vehicle(vid=vid,now=park_in_timestamp,remaining_distance=remaining_distance,
+                                               parking_area_type=area.get_type(), parking_area_overall_costs=overall_costs_of_parking_area,
+                                               duration=vehicle.get_parking_duration())
                 break
 
         vehicle.update_edge_status(edge=current_edge) 
