@@ -24,7 +24,7 @@ class Vehicle():
         self.route = None
         self.wanted_parking_garage: ParkingArea | None = None
         
-        traci.vehicle.setParameter(objectID=vid,key="parking_duration",value=parking_duration)
+        traci.vehicle.setParameter(objectID=vid,key="parking_duration",value=f"{parking_duration} min")
         traci.vehicle.setParameter(objectID=vid,key="target_edge",value=target_edge)
 
     def set_closest_garage(self, closest_garage_costs, closest_garage, closest_garage_distance):
@@ -34,7 +34,10 @@ class Vehicle():
         
     def update_sumo_parameters(self, now):
         search_time = round((now - self.get_timestamp(key=TimeStamps.START_OF_CRUISING)) / 60,1)
-        traci.vehicle.setParameter(self.vehicle_id,"search_time",search_time)
+        traci.vehicle.setParameter(self.vehicle_id,"search_time",f"{search_time} min")
+
+        cruising_abort = round((self.get_timestamp(TimeStamps.ABORT_CRUISING) - now)/60,1)
+        traci.vehicle.setParameter(objectID=self.vehicle_id,key="time_until_search_breakup",value=f"{cruising_abort} min")
 
     def set_route(self, route):
         self.route = route
@@ -163,9 +166,12 @@ class Vehicle():
         
     def add_vehicle_marker(self):    
         seed = random.randint(0,100)
-        size = 5
-        traci.poi.add(color=(0,160,255,255), x=self.target_position[0], y=self.target_position[1], poiID=self.vehicle_id + str(seed), 
-                        poiType="marker", width=size, height=size, layer=10)
+        size = 10
+        try:
+            traci.poi.add(color=(0,160,255,255), x=self.target_position[0]*1000, y=self.target_position[1]*1000, 
+                          poiID=self.vehicle_id + str(seed), poiType="marker", width=size, height=size, layer=10)
+        except:
+            print("Error adding poi")
 
     def check_if_timestamp_exists(self,timestamp):
         if self.timestamps[timestamp] == None:

@@ -77,7 +77,7 @@ class VehicleManager():
                                                                                     duration=parking_duration,
                                                                                     distance=closest_garage["distance"])
             new_vehicle.set_closest_garage(closest_garage_costs=closest_garage_costs,closest_garage=closest_garage["parking_area"],closest_garage_distance=closest_garage["distance"])
-            traci.vehicle.setParameter(objectID=vid,key="garage_total_cost",value=closest_garage_costs)
+            traci.vehicle.setParameter(objectID=vid,key="closest_garage_total_cost",value=f"{closest_garage_costs}€")
         
         self.vehicle_list.append(new_vehicle)
         self.vehicles_added_in_current_interval +=1
@@ -281,7 +281,11 @@ class VehicleManager():
 
     def get_cruising_traffic_share(self):
         all_vehicles = traci.vehicle.getIDCount()
-        cruising_traffic = self._get_vehicle_count_by_state(VehicleState.CRUISING_FOR_PARKING)
+        cruising_traffic = 0
+        cruising_traffic += self._get_vehicle_count_by_state(VehicleState.CRUISING_FOR_PARKING)
+        cruising_traffic += self._get_vehicle_count_by_state(VehicleState.PARKING_MANEUVER)
+        cruising_traffic += self._get_vehicle_count_by_state(VehicleState.DRIVE_TO_GARAGE)
+        cruising_traffic += self._get_vehicle_count_by_state(VehicleState.CRUISING_TO_TARGET)
         
         if all_vehicles == 0:
             cruising_traffic_share = 0

@@ -25,15 +25,15 @@
       "240-480": 5
     },
     "city_center": {
-      "pos_x_in_km": 5.710,
-      "pos_y_in_km": 4.500,
+      "pos_x_in_km": 5.750,
+      "pos_y_in_km": 4.575,
       "radius_in_km": 0.7
     },
     "petrol_consumption_per_hour_in_liters": 2,
     "petrol_cost_in_euro_per_liter": 2,
-    "average_persons_in_vehicles": 1.5,
-    "cost_of_a_person_in_euro_per_hour": 18,
-    "average_parking_area_distance_in_km": 0.2,
+    "average_persons_in_vehicles": 1.46,
+    "cost_of_a_person_in_euro_per_hour": 18.25,
+    "average_parking_area_distance_in_km": 0.199,
     "walking_speed_in_meter_per_second": 5
   }
 }

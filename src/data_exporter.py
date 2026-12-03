@@ -129,7 +129,7 @@ class DataExporter():
         ]
 
         # Mittelwert-Zeilen
-        mean_keys = ["cruising_time", "track_length", "remaining_distance","parking_duration"]
+        mean_keys = ["cruising_time", "track_length", "remaining_distance","parking_duration", "travel_time"]
 
         def mean_row(label, entries):
             row = {key_map["vehicle_id"]: label}

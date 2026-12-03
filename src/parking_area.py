@@ -90,7 +90,9 @@ class ParkingArea():
             print("Error adding POI")
             return False
 
-        if amount > 50:
+        if amount > 99:
+            imgFile = os.path.abspath(f"./src/img/{img_prefix}99_plus.png")
+        elif amount > 50:
             imgFile = os.path.abspath(f"./src/img/{img_prefix}50_plus.png")
         elif amount > 20:
             imgFile = os.path.abspath(f"./src/img/{img_prefix}20_plus.png")

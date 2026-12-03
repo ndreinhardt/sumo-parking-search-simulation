@@ -23,7 +23,8 @@ class ParkingAreaManager():
             if parking_area.type == ParkingAreaType.ON_STREET:
                 continue
             # skip full areas
-            if parking_area.get_available() <= 0:
+            availablility_offset = 3
+            if parking_area.get_available() < availablility_offset:
                 continue
 
             # check distance & update best
@@ -63,7 +64,7 @@ class ParkingAreaManager():
 
     def generate_random_target_in_altstadt(self,x,y,radius) -> Tuple[float, float]:
         # make radius smaller, so targets are close to the real city center
-        radius = radius / 2.5
+        radius = radius / 1.6
 
         angle = random.uniform(0, 2 * math.pi)
         distance = radius * math.sqrt(random.random())
@@ -146,7 +147,7 @@ class ParkingAreaManager():
 
         #add city center marker
         # if self.simconfig.get_debug_mode():
-        #     city_center = self.simconfig.get_city_center()
+        #     city_center = tuple(c * 1000 for c in self.simconfig.get_city_center())
         #     traci.poi.add(color=(0,155,0,255), x=city_center[0], y=city_center[1], poiID="city_center", 
         #                         poiType="marker", width=city_center[2]*2, height=city_center[2]*2, layer=0)
 

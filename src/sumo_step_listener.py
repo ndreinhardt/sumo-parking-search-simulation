@@ -52,7 +52,7 @@ class SumoStepListener(traci.StepListener):
 
 
     def make_vehicle_cruising_to_parking(self, vid, now, vehicle: Vehicle):
-        traci.vehicle.setColor(vid, (0,160,255,255)) # blue
+        traci.vehicle.setColor(vid, (0,160,255,255)) # cyan
         self.vehicle_manager.set_vehicle_state(vid=vid, state=VehicleState.CRUISING_TO_TARGET)
         vehicle.add_timestamp(key=TimeStamps.START_OF_CRUISING, value=now)
         cruising_abort_timestamp = self.vehicle_manager.calculate_cruising_abort_timestamp(
@@ -119,7 +119,8 @@ class SumoStepListener(traci.StepListener):
             # take parking area
             if choose_area:
                 traci.vehicle.setRoute(vehID=vid, edgeList=[current_edge])
-                traci.vehicle.setColor(vid, (255,60,0,255))  # red 
+                #traci.vehicle.highlight(vid, (255,60,0,255))  # red 
+                traci.vehicle.highlight(vid, (0,160,255,255))  # cyan
 
                 # try to add a maneuver
                 park_in_timestamp = now 
@@ -184,7 +185,8 @@ class SumoStepListener(traci.StepListener):
 
                 #TODO: Test!!
                 # go to other garage if wanted one is full
-                if vehicle.get_wanted_parking_garage() and vehicle.get_wanted_parking_garage().get_available() == 0:
+                availablility_offset = 3
+                if vehicle.get_wanted_parking_garage() and vehicle.get_wanted_parking_garage().get_available() <= availablility_offset:
                     self.make_vehicle_go_to_parking_garage(vid=vid,vehicle=vehicle)
 
                 # abort cruising, if time is exceedet

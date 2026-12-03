@@ -50,7 +50,8 @@ def off_street(label, path, size=192, scale=4):
 if __name__ == "__main__":
     out = "."
     labels = {"0": None, "1": "1", "2": "2", "3": "3", "4": "4", "5": "5",
-              "5_plus": "5+", "10_plus": "10+", "20_plus": "20+", "50_plus": "50+"}
+              "5_plus": "5+", "10_plus": "10+", "20_plus": "20+", "50_plus": "50+",
+              "99_plus": "99+"}
     for name, label in labels.items():
         on_street(label, f"{out}/on_street_{name}.png")
         off_street(label, f"{out}/off_street_{name}.png")
