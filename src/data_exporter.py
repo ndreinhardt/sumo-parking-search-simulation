@@ -82,7 +82,6 @@ class DataExporter():
         cruising_traffic_share = self.vehicle_manager.get_cruising_traffic_share()
         vehicle_count = traci.vehicle.getIDCount()
         vehicles_added = self.vehicle_manager.get_vehicles_added()
-        print(f"now {timestamp} and simstart {self.simconfig.get_sim_start()}")
         basic_data = {"timestamp": timestamp, 
                 "local_time": local_time, 
                 "cruising_traffic_share": cruising_traffic_share, 
