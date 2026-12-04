@@ -164,15 +164,10 @@ class DataExporter():
                 "vehicles_added": "vehicles added",
                 "total_vehicle_count": "current vehicle count",
                 "arrived_vehicles": "arrived vehicles",
-                "on_street_nominal_max": "on-street capacity",
-                "on_street_nominal_occupacity": "on-street occupacity",
-                "on_street_occupacity_share": "on-street occupacity-share (%)",
-                "off_street_nominal_max": "off-street  capacity",
-                "off_street_nominal_occupacity": "off-street occupacity",
-                "off_street_occupacity_share": "off-street occupacity (%)",
-                "global_nominal_max": "global capacity",
-                "global_nominal_occupacity": "global occupacity",
-                "global_occupacity_share": "global occupacity (%)"
+                "on_street_available": "on_street available",
+                "on_street_available_relative": "on-street available (%)",
+                "off_street_available": "off-street available",
+                "off_street_available_relative": "off-street available (%)"
                 }
 
         csv_fieldnames = list(key_map.values())
@@ -207,8 +202,7 @@ class DataExporter():
         
         live_info = {"progress": str(progress) + "%",
                     "running_for": running_str,
-                    "ETA": ETA_str,
-                    "vehicle_count": vehicle_count}
+                    "ETA": ETA_str}
         self.live_metrics["simulation name"] = self.simulation_name
         self.live_metrics["simulation description"] = self.simconfig.get_sim_description()
         self.live_metrics["live_info"] = live_info

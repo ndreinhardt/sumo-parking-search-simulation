@@ -13,7 +13,7 @@
     "end": 50400,
     "name": "testing",
     "description": "Basissimulation",
-    "exporter_update_interval_in_seconds": 10
+    "exporter_update_interval_in_seconds": 60
   },
   "parking_search": {
     "routing_lookahead_depth": 1,

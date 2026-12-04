@@ -161,51 +161,22 @@ class ParkingAreaManager():
 
 
     def get_overall_parking_area_occupacity(self):
-        on_street_nominal_max = 0
-        on_street_nominal_occupacity = 0
-        off_street_nominal_max = 0
-        off_street_nominal_occupacity = 0
+        def summary(area_type):
+            areas = [a for a in self.parking_areas if a.get_type() == area_type]
+            capacity = sum(a.get_capacity() for a in areas)
+            availability = sum(a.get_available() for a in areas)
+            available_relative = round(availability / capacity * 100) if capacity else 0
+            return availability, capacity, available_relative
 
-        for area in self.parking_areas:
-            if area.get_type() == ParkingAreaType.ON_STREET:
-                on_street_nominal_max += area.get_capacity()
-                on_street_nominal_occupacity += area.get_occupacity()
-            elif area.get_type() == ParkingAreaType.OFF_STREET:
-                off_street_nominal_max += area.get_capacity()
-                off_street_nominal_occupacity += area.get_occupacity()
-        
-        # calc on street metrics
-        if on_street_nominal_max == 0:
-            on_street_share = 0
-        else:
-            on_street_share = round(on_street_nominal_occupacity / on_street_nominal_max * 100)
-        
-         # calc off street metrics
-        if off_street_nominal_max == 0:
-            off_street_share = 0
-        else:
-            off_street_share = round(off_street_nominal_occupacity / off_street_nominal_max * 100)
+        on_available, on_capacity, on_available_relative = summary(ParkingAreaType.ON_STREET)
+        off_available, off_capacity, off_available_relative = summary(ParkingAreaType.OFF_STREET)
 
-        # calc global metrics
-        global_nominal_max = on_street_nominal_max + off_street_nominal_max
-        global_nominal_occupacity = on_street_nominal_occupacity + off_street_nominal_occupacity
-
-        if global_nominal_max == 0:
-            global_share = 0
-        else:
-            global_share = round(global_nominal_occupacity / global_nominal_max * 100)
-
-        data = {"on_street_nominal_max": on_street_nominal_max,
-                "on_street_nominal_occupacity": on_street_nominal_occupacity,
-                "on_street_occupacity_share": on_street_share,
-                "off_street_nominal_max": off_street_nominal_max,
-                "off_street_nominal_occupacity": off_street_nominal_occupacity,
-                "off_street_occupacity_share": off_street_share,
-                "global_nominal_max": global_nominal_max,
-                "global_nominal_occupacity": global_nominal_occupacity,
-                "global_occupacity_share": global_share}
-        
-        return(data)
+        return {"on_street_available": on_available,
+                "on_street_available_relative": on_available_relative,
+                "on_capacity": on_capacity,
+                "off_street_available_relative": off_available_relative,
+                "off_street_available": off_available,
+                "off_capacity": off_capacity}
     
     def clear_parking_areas(self, time_now):
         global_releases = 0
