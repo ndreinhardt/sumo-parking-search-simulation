@@ -12,6 +12,7 @@ class ParkingAreaManager():
         self.simconfig = simconfig
         self.sumo_helper = sumo_helper
         self.parking_areas: list[ParkingArea] = []
+        self.on_street_slots_total = None
 
     def find_closest_available_parking_garage(self, edge):
         closest_parking_garage_distance = None
@@ -135,6 +136,8 @@ class ParkingAreaManager():
             on_street_amount += capacity
             on_street_parking_areas.append(new_parking_area)
 
+        self.set_on_street_slots_total(on_street_amount)
+
 
         print(f"InitParkingAreas: added {len(on_street_parking_areas)} on_street parking areas with {on_street_amount} total slots")
 
@@ -158,6 +161,12 @@ class ParkingAreaManager():
                     None
                 )
         area.reservate_parking_slot(release_timestamp=release_timestamp) # pyright: ignore
+
+    def get_on_street_slots_total(self):
+        return self.on_street_slots_total
+
+    def set_on_street_slots_total(self,value):
+        self.on_street_slots_total = value
 
 
     def get_overall_parking_area_occupacity(self):

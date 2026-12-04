@@ -208,6 +208,17 @@ class DataExporter():
         self.live_metrics["live_info"] = live_info
         self.live_metrics["global"] = self.global_metrics[-1]
 
+        # TODO: use correct value of average duration instead of 100
+        # dev: calculate turnover rate live
+        on_street_parking_area_slots = self.parking_area_manger.get_on_street_slots_total()
+        laufzeit = float(self.global_metrics[-1]["simulated_time"].split()[0])
+        total_parking_maneuvers = sum(1 for a in self.arrived_vehicles if a["parking_area_type"] == ParkingAreaType.ON_STREET.name)
+        if total_parking_maneuvers == 0:
+            return
+        on_street_turnover_rate = round(on_street_parking_area_slots * laufzeit / total_parking_maneuvers - 100,1)
+        self.live_metrics["global"]["on_street_turnover_rate"] = f"{on_street_turnover_rate} min"
+
+
         live_info_path = self.export_path + "live_info.json"
         with open(live_info_path, "w", encoding="utf-8") as f:
             json.dump(self.live_metrics, f, indent=4, ensure_ascii=False)
