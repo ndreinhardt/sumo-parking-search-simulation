@@ -23,8 +23,8 @@ class ParkingAreaManager():
             if parking_area.type == ParkingAreaType.ON_STREET:
                 continue
             # skip full areas
-            availablility_offset = 3
-            if parking_area.get_available() < availablility_offset:
+            min_availablility_offset_to_target_garage = 10
+            if parking_area.get_available() < min_availablility_offset_to_target_garage:
                 continue
 
             # check distance & update best
