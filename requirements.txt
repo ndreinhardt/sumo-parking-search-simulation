@@ -10,6 +10,7 @@ pluggy==1.6.0
 Pygments==2.19.2
 pylint==4.0.5
 pytest==9.0.2
-sumolib==1.26.0
+sumolib==1.28.0
 tomlkit==0.14.0
-traci==1.26.0
+traci==1.28.0
+eclipse-sumo==1.28.0
