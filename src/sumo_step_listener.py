@@ -65,7 +65,6 @@ class SumoStepListener(traci.StepListener):
     def make_new_vehicle(self,vid,current_edge,now):
         # get route informations
         route = traci.vehicle.getRoute(vid)
-        route_index = traci.vehicle.getRouteIndex(vid)
 
         # check if vehicle target is in the city
         vehicle_target_edge = route[-1]
@@ -73,24 +72,33 @@ class SumoStepListener(traci.StepListener):
         city_center = self.simconfig.get_city_center()
         if not self.sumo_helper.check_if_edge_in_city(edge=current_edge, city_center=city_center) and self.sumo_helper.check_if_edge_in_city(edge=vehicle_target_edge, city_center=city_center) and "bus" not in vid:
             new_vehicle_state = VehicleState.INCOMING
+            
             # regenerate target for vehicle
-            while True:                        
+            from_edge = route[traci.vehicle.getRouteIndex(vid)]
+            v_type = traci.vehicle.getTypeID(vid)
+            # generate random target
+            for _ in range(100):
                 random_pos_in_altstadt = self.parking_area_manager.generate_random_target_in_altstadt(
                                                             x=self.simconfig.get_city_center()[0],
-                                                            y=self.simconfig.get_city_center()[1], 
+                                                            y=self.simconfig.get_city_center()[1],
                                                             radius=self.simconfig.get_city_center_radius())
                 closest_edge = self.parking_area_manager.find_closest_edge_to_position(
                                                             x=random_pos_in_altstadt[0],
-                                                            y=random_pos_in_altstadt[1], 
+                                                            y=random_pos_in_altstadt[1],
                                                             edges=self.simconfig.get_altstadt_edges())
-                try:
-                    traci.vehicle.changeTarget(vehID=vid, edgeID=closest_edge)
-                except:
+
+                # Ziel unerreichbar -> neuen Punkt würfeln
+                if not traci.simulation.findRoute(from_edge, closest_edge, vType=v_type).edges:
                     continue
+
+                traci.vehicle.changeTarget(vehID=vid, edgeID=closest_edge)
                 vehicle_target_edge = closest_edge
                 vehicle_target_pos = random_pos_in_altstadt
                 route = traci.vehicle.getRoute(vid)
                 break
+            else:
+                # nach 100 Versuchen kein erreichbares Ziel gefunden
+                print(f"Kein erreichbares Ziel für {vid} gefunden")
         # ignore trips, starting in altstadt or ending outside altstadt
         else:
             new_vehicle_state = VehicleState.IGNORE

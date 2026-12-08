@@ -23,6 +23,7 @@ class Vehicle():
         self.parking_duration = parking_duration
         self.route = None
         self.wanted_parking_garage: ParkingArea | None = None
+        self.add_vehicle_marker()
         
         traci.vehicle.setParameter(objectID=vid,key="parking_duration",value=f"{parking_duration} min")
         traci.vehicle.setParameter(objectID=vid,key="target_edge",value=target_edge)

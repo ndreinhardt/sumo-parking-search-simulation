@@ -20,7 +20,7 @@ if __name__ == "__main__":
     parser.add_argument("--sim-config", help='Simulation configuration', default="simconfig.json")
     parser.add_argument("--sumo-config", help='Sumo config file', default="./InTUM/simulation/24h_sim.sumocfg")
     parser.add_argument("--debug", help="set debug mode", default=False)
-    parser.add_argument("--debug-vehicle", help="choose vehicle to show debug messages", default=None)
+    parser.add_argument("--debug-vehicle", help="choose vehicle to show debug messages", default=False)
     parser.add_argument("--seed", help="choose vehicle to show debug messages", default=None)
     parser.add_argument("--tag", help="give the simulation a tag", default=None)
     parser.add_argument("--export-altstadt-edges", help="Export Altstadt edges", default=False)

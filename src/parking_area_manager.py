@@ -143,10 +143,9 @@ class ParkingAreaManager():
 
         self.parking_areas = on_street_parking_areas  + off_street_parking_areas
 
-        if self.simconfig.get_debug_mode():
-            for area in self.parking_areas:
-                area.add_poi()
-            print(f"InitParkingAreas: added POIs to all Parking areas")
+        for area in self.parking_areas:
+            area.add_poi()
+        print(f"InitParkingAreas: added POIs to all Parking areas")
 
         #add city center marker
         # if self.simconfig.get_debug_mode():
