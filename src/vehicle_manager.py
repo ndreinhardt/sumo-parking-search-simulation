@@ -262,7 +262,7 @@ class VehicleManager():
                 traci.vehicle.setStop(edgeID=current_edge,duration=duration,vehID=vid, laneIndex=current_lane[-1],pos=parking_position)
                 break
             except traci.exceptions.TraCIException: # pyright: ignore
-                print(f"parking stop to close to break, no maneuver for {vid}")
+                # print(f"parking stop to close to break, no maneuver for {vid}")
                 break
     
     def get_vehicle_by_id(self, vid) -> Vehicle | None:

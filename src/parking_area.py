@@ -62,7 +62,7 @@ class ParkingArea():
             layer = 11
         elif self.type == ParkingAreaType.ON_STREET:
             imgFile=os.path.abspath("./src/img/on_street_0.png")
-            size = 10
+            size = 16
             layer = 10
         else:
             print("Error adding POI")

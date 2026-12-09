@@ -42,7 +42,7 @@ class SumoStepListener(traci.StepListener):
             new_route = traci.vehicle.getRoute(vehID=vid)
             vehicle.set_route(route=new_route)
             self.vehicle_manager.set_vehicle_state(vid=vid,state=VehicleState.DRIVE_TO_GARAGE)
-            traci.vehicle.setColor(vid, (0,255,100,255)) # green    
+            traci.vehicle.setColor(vid, (0,200,100,255)) # green    
             vehicle.set_wanted_parking_garage(parking_garage=closest_available_parking_area)
             # remove stops from routing
             for i in reversed(range(len(traci.vehicle.getStops(vid)))):
