@@ -61,7 +61,11 @@ if __name__ == "__main__":
     print(f"Starting Simulation: {simconfig.get_sim_name()}")
 
     # run simulation
-    seed = random.randint(0, 2**31 - 1)
+    if args.seed == None:
+        seed = random.randint(0, 2**31 - 1)
+    else:
+        seed = args.seed
+
     sumo_cmd = [sumo_mode, "-c", args.sumo_config, 
                     "--delay", "100", "--start",
                     "--begin", str(simconfig.get_sim_start()),
@@ -73,7 +77,8 @@ if __name__ == "__main__":
                     "--output-prefix", f"{exporter.get_export_path()}",  
                     "--summary-output", "summary.xml",
                     "--tripinfo-output", "trips.xml",
-                    "--quit-on-end", "--seed", str(seed)]
+                    "--quit-on-end", "--seed", str(seed),
+                    "--breakpoints", "43200"]
     traci.start(sumo_cmd)
     traci.addStepListener(SumoStepListener(simconfig=simconfig, vehicle_manager=vehicle_manager, 
                                            parking_area_manager=parking_area_manager, exporter=exporter,
