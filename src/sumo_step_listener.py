@@ -115,7 +115,7 @@ class SumoStepListener(traci.StepListener):
         for area in available:
 
             # skip, if duration exceeds on-street
-            if (area.get_type == ParkingAreaType.ON_STREET) and (vehicle.get_parking_duration() < self.simconfig.get_max_on_street_parking_duration()):
+            if (area.get_type() == ParkingAreaType.ON_STREET) and (vehicle.get_parking_duration() > self.simconfig.get_max_on_street_parking_duration()):
                 continue
 
             remaining_distance = self.sumo_helper.get_distance_between_edges(edge1=area.get_edge(), edge2=vehicle.get_target_edge())

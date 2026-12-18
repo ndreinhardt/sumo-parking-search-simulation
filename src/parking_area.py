@@ -70,7 +70,7 @@ class ParkingArea():
 
         x_offset = 0
         if self.edge[0] == "-":
-            x_offset = 10
+            x_offset = 16
 
         poi_id = "pid" + str(self.area_id)
         traci.poi.add(color=(100,255,255,255), x=int(self.target_position[0]*1000)+x_offset, y=int(self.target_position[1]*1000), poiID=poi_id, 

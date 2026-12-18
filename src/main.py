@@ -77,8 +77,8 @@ if __name__ == "__main__":
                     "--output-prefix", f"{exporter.get_export_path()}",  
                     "--summary-output", "summary.xml",
                     "--tripinfo-output", "trips.xml",
-                    "--quit-on-end", "--seed", str(seed),
-                    "--breakpoints", "43200"]
+                    "--quit-on-end", "--seed", str(seed)
+                    ]
     traci.start(sumo_cmd)
     traci.addStepListener(SumoStepListener(simconfig=simconfig, vehicle_manager=vehicle_manager, 
                                            parking_area_manager=parking_area_manager, exporter=exporter,
